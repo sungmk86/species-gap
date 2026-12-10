@@ -1,0 +1,11 @@
+# Java for P2Rank (pocket prediction, step 2 of structural_gap).
+# P2Rank 2.5.1 supports Java 17 to 24. P2Rank itself is not on conda;
+# 03_install_p2rank.R downloads it.
+# Create with: mamba env create -f analysis/structural_gap/environment_p2rank.yml
+
+name: p2rank
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - openjdk=21.0.13.1

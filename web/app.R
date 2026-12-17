@@ -307,6 +307,12 @@ ui <- page_sidebar(
         .mg-counts .bslib-value-box .value-box-area { padding: 6px 12px !important; }
         .mg-counts .bslib-value-box .value-box-title { font-size: 0.8rem !important; margin-bottom: 0 !important; }
         .mg-counts .bslib-value-box .value-box-value { font-size: 1.4rem !important; }
+        /* 휴대폰: 순위·약 두 열의 왼쪽 고정을 푼다 (2026-12-17 사용자 요청). 화면이 좁아 고정 열이 표를 거의 다 덮었다.
+           FixedColumns 4.x 는 칸마다 position: sticky 를 직접 붙이므로 static 으로 덮어쓴다. 컴퓨터 화면은 그대로 고정 */
+        #rank_table table.dataTable thead tr > .dtfc-fixed-left,
+        #rank_table table.dataTable tbody tr > .dtfc-fixed-left,
+        #rank_table table.dataTable tfoot tr > .dtfc-fixed-left { position: static !important; }
+        #rank_table div.dtfc-left-top-blocker, #rank_table div.dtfc-right-top-blocker { display: none !important; }
       }
       /* 휴대폰: 필터 여닫는 버튼에 '필터' 글자 */
       @media (max-width: 575.98px) {

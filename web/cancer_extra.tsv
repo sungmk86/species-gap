@@ -1,0 +1,27 @@
+# 암으로 더 넣는 질병 (2026-12-11 사용자 결정).
+# 기준: 약이 겨냥하는 것이 종양 (체세포 변이가 쌓인 세포) 인가. 종양은 사람마다 변이가 달라 쥐-사람 차이와 섞이므로 따로 둔다.
+# 기본 암 = MONDO neoplasm (MONDO_0005070) 이거나 그 아래. 여기 있는 질병을 더한다. 순위표 '암' 칸과 질환군 '01 암' 에 같이 쓴다.
+diseaseId	disease	reason	decided
+MONDO_0024883	metastatic neoplasm	실제 암 (MONDO neoplasm 아래에 안 걸림)	2026-12-11
+HP_0002896	Neoplasm of the liver	실제 암 (MONDO neoplasm 아래에 안 걸림)	2026-12-11
+MONDO_0002083	Richter transformation	실제 암 (MONDO neoplasm 아래에 안 걸림)	2026-12-11
+EFO_0010819	clonal hematopoiesis	클론성·전암 병변	2026-12-11
+MONDO_0004844	oral mucosa leukoplakia	클론성·전암 병변	2026-12-11
+MONDO_0043243	leukoplakia	클론성·전암 병변	2026-12-11
+MONDO_0006096	atypical endometrial hyperplasia	클론성·전암 병변	2026-12-11
+MONDO_0005079	polyp	클론성·전암 병변	2026-12-11
+MONDO_0005288	intestinal polyp	클론성·전암 병변	2026-12-11
+MONDO_0018975	neurofibromatosis type 1	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0021061	neurofibromatosis	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0007039	NF2-related schwannomatosis	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0001734	tuberous sclerosis	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0017623	PTEN hamartoma tumor syndrome	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0008280	Peutz-Jeghers syndrome	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0007187	nevoid basal cell carcinoma syndrome	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0008318	Proteus syndrome	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0007203	blue rubber bleb nevus	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0024462	susceptibility to familial cutaneous melanoma	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0011071	hereditary thrombocytopenia and hematologic cancer predisposition syndrome	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0100083	hereditary thrombocytopenia and hematological cancer predisposition syndrome associated with RUNX1	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0010211	xeroderma pigmentosum group C	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11
+MONDO_0010214	xeroderma pigmentosum variant type	종양이 생기는 유전 증후군 (약은 주로 그 종양을 치료)	2026-12-11

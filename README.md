@@ -24,11 +24,20 @@ mamba activate species-gap
 - Validate the results through experiments and retrospective clinical case studies.
 - Develop an R Shiny web application for exploring the results.
 
+## Data Sources and Licences
+
+This project produces no primary data. Every score and table is derived from public
+databases and public regulatory documents. [`DATA_SOURCES.md`](DATA_SOURCES.md) lists
+each source, the exact version used, and the licence or terms stated by its provider.
+Downloaded files are not committed; each dated folder under `data/raw/` carries a
+`manifest.tsv` with size, MD5, source URL, and download time.
+
 ## Repository Structure
 
 ```text
 species-gap/
 ├─ environment.yml     # mamba env (R, ChEMBL, Open Targets, ggplot2)
+├─ DATA_SOURCES.md     # Source databases, versions, and licences
 ├─ data/
 │  ├─ raw/             # Downloaded source data
 │  └─ processed/       # Processed data for analysis

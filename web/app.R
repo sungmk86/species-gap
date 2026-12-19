@@ -31,6 +31,13 @@ M1G <- readRDS(file.path(app_dir, "data", "m1_grantham.rds"))   # M1 Grantham �
 source(file.path(app_dir, "align.R"))   # 서열 정렬 (Rcpp, 처음 켤 때 컴파일)
 
 tri <- R$triples
+# 쥐 판정 "판정 대상 아님" (2026-12-17 사용자 요청). 생쥐 논문 판정 (pubmed_mouse_v2.R) 과 계획서 판정
+#   (protocol_tool.py) 은 효과 부족 중단 쌍 중 '화합물 (Small molecule)' 만 대상으로 돌렸다.
+#   화합물로 분류되지 않은 약 (항체·단백질·미상 등) 의 효과 부족 중단 쌍 228개는 애초에 대상이 아니므로,
+#   "아직 안 했다" 로 읽히는 "미판정" 과 나눠 보여 준다.
+not_sm <- tri$result == "효과 부족 중단" & (is.na(tri$drugType) | tri$drugType != "Small molecule")
+tri$mouseVerdict[not_sm & tri$mouseVerdict == "미판정"] <- "판정 대상 아님"
+tri$protocolVerdict[not_sm & tri$protocolVerdict == "미판정"] <- "판정 대상 아님"
 # ICD-10, ICD-11 장 (prepare_icd.R). "질환군 (ICD)" 탭에 쓴다 (2026-12-05 사용자 요청)
 icd_f <- file.path(app_dir, "data", "icd.rds")
 # 질환군 10개 (2026-12-06 사용자 결정: 구글 시트 "질병분류표" 의 키워드 방식을 앱의 OT 질병에 적용).
@@ -126,10 +133,10 @@ make_pair_table <- function(t) {
 pairs_all <- make_pair_table(tri)
 # 쥐 판정 칸 선택지 순서 (prepare_rank_data.R 의 mouseVerdict)
 mouse_levels <- c("효과 있음", "효과 있음 (약함)", "엇갈림 (같은 수)", "효과 없음 (약함)", "효과 없음",
-                  "판정 불가", "읽을 논문 없음", "생쥐 논문 없음", "판정 제외", "미판정")
+                  "판정 불가", "읽을 논문 없음", "생쥐 논문 없음", "판정 제외", "판정 대상 아님", "미판정")
 # 쥐 판정 (계획서) 칸 선택지 순서 (prepare_rank_data.R 의 protocolVerdict)
 protocol_levels <- c("효과 있음", "효과 없음", "효과 있음 (종 미기재)", "불분명", "근거 없음", "읽을 수 없음",
-                     "계획서 없음", "미판정")
+                     "계획서 없음", "판정 대상 아님", "미판정")
 reports <- R$reports
 prot <- EV$prot
 kr_font <- "Noto Sans CJK KR"
@@ -391,7 +398,7 @@ ui <- page_sidebar(
       tags$h5("한 줄 = 약 + 표적 + 질병"),
       tags$ul(
         tags$li("보고서 품질 (ct-validation 논문과 같은 규칙): 중재 연구 (INTERVENTIONAL) 와 임상시험이 아닌 기록 (허가 기관, DailyMed 등) 만. OT 품질 표시 INDIRECT_PRIMARY_PURPOSE, PHASE_IV_NOT_APPROVED 와 WITHDRAWN (환자 등록 전 취소) 임상은 뺌."),
-        tags$li("약-질병: Open Targets 26.09 clinical_report 중 약 이름이 1개인 보고서 (위약은 빼고 셈), 질병 id 가 있는 것. 염 (salt) 형태의 약 id 는 부모 약 id 로 합침."),
+        tags$li("약-질병: Open Targets 26.12 clinical_report 중 약 이름이 1개인 보고서 (위약은 빼고 셈, 복합제 이름은 뺌), 질병 id 가 있는 것. OT 가 질병 id 를 못 붙인 임상시험은 ClinicalTrials.gov 의 MeSH 질병 주제어로 보충. 염 (salt) 형태의 약 id 는 부모 약 id 로 합침."),
         tags$li("약-표적: Open Targets clinical_target. Ensembl 유전자 id 가 있는 표적은 종류와 상관없이 모두 (단백질 유전자 외에 항체 유전자 조각, miRNA 포함. miRNA 표적은 M1·M2 가 NA 일 수 있음)."),
         tags$li(sprintf("보고서 %s → 품질 거르기 %s → 약 이름 1개 %s → 약-질병 %s 쌍 → 약-표적-질병 %s 줄.",
                         format(R$funnel[["reports"]], big.mark = ","), format(R$funnel[["quality"]], big.mark = ","),
@@ -427,8 +434,8 @@ ui <- page_sidebar(
         tags$li("기타 중단: 멈춘 (TERMINATED) 임상이 있음 (이유가 효과 부족이 아니거나 비어 있음)."),
         tags$li("판단 불가: 그 밖 (끝났지만 결과를 알 수 없음. COMPLETED, UNKNOWN 등). 위에서부터 먼저 맞는 것으로 정함."),
         tags$li("결과날짜 칸: 그 결과를 정한 보고서 중 가장 최근 날짜. 효과 부족 중단·기타 중단·진행 중 = 임상 종료일 (ClinicalTrials.gov completion_date. 아직 안 끝난 임상의 예정일이면 '(예정)'), 허가 = 허가 연도 (EMA, PMDA 기록만 연도가 있어 나머지는 빈칸). 판단 불가 = 그 약-질병 쌍의 모든 임상 중 가장 늦은 종료일."),
-        tags$li("쥐 판정 칸: 효과 부족 중단 화합물 쌍만 판정함 (PubMed 생쥐 논문 요약을 최신 것부터 읽어 같은 결과가 3번 나오면 멈춤). 효과 있음/없음 = 같은 결과 3번, (약함) = 논문을 다 읽었지만 3번 미달, 엇갈림 = 있음·없음 수가 같음, 판정 불가 = 쓸 수 있는 논문이 없음 (세포·랫드·병용·약물동태 등만 있음), 읽을 논문 없음 = 검색은 됐지만 총설·랫드만 등, 생쥐 논문 없음 = 검색 0편, 판정 제외 = 질병 범위가 넓거나 증상이라 판정하지 않음, 미판정 = 아직 판정하지 않은 쌍 (허가 등)."),
-        tags$li("쥐 판정 (계획서) 칸: 효과 부족 중단 화합물 쌍에서 그 중단 임상의 ClinicalTrials.gov 계획서 (회사가 올린 PDF) 를 읽고 적힌 동물 실험을 판정함. PubMed 판정과 따로 봄. 효과 있음/없음 = 생쥐 실험이 적혀 있음, 효과 있음 (종 미기재) = 효과는 적혔지만 어떤 동물인지 안 적음, 불분명 = 약 이름이나 질병 모델이 분명하지 않음, 근거 없음 = 유전자 결손·다른 약·약물 작용·독성·랫드만 등, 읽을 수 없음 = 스캔 PDF, 계획서 없음 = 계획서가 공개되지 않음, 미판정 = 효과 부족 중단이 아닌 쌍.")
+        tags$li("쥐 판정 칸: 효과 부족 중단 화합물 쌍만 판정함 (PubMed 생쥐 논문 요약을 최신 것부터 읽어 같은 결과가 3번 나오면 멈춤). 효과 있음/없음 = 같은 결과 3번, (약함) = 논문을 다 읽었지만 3번 미달, 엇갈림 = 있음·없음 수가 같음, 판정 불가 = 쓸 수 있는 논문이 없음 (세포·랫드·병용·약물동태 등만 있음), 읽을 논문 없음 = 검색은 됐지만 총설·랫드만 등, 생쥐 논문 없음 = 검색 0편, 판정 제외 = 질병 범위가 넓거나 증상이라 판정하지 않음, 판정 대상 아님 = 화합물로 분류되지 않은 약 (항체·단백질·미상 등) 이라 판정 범위 밖, 미판정 = 아직 판정하지 않은 쌍 (허가 등)."),
+        tags$li("쥐 판정 (계획서) 칸: 효과 부족 중단 화합물 쌍에서 그 중단 임상의 ClinicalTrials.gov 계획서 (회사가 올린 PDF) 를 읽고 적힌 동물 실험을 판정함. PubMed 판정과 따로 봄. 효과 있음/없음 = 생쥐 실험이 적혀 있음, 효과 있음 (종 미기재) = 효과는 적혔지만 어떤 동물인지 안 적음, 불분명 = 약 이름이나 질병 모델이 분명하지 않음, 근거 없음 = 유전자 결손·다른 약·약물 작용·독성·랫드만 등, 읽을 수 없음 = 스캔 PDF, 계획서 없음 = 계획서가 공개되지 않음, 판정 대상 아님 = 화합물로 분류되지 않은 약 (항체·단백질·미상 등) 이라 판정 범위 밖, 미판정 = 효과 부족 중단이 아닌 쌍.")
       )
     )
   )

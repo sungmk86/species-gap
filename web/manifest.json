@@ -1489,7 +1489,7 @@
       "checksum": "fd5990b1d1f9d88584ef58c6eab40af4"
     },
     "app.R": {
-      "checksum": "e5a112e726dd9de1244a4b48fbba90f8"
+      "checksum": "534e4583ca84a7352b73ce73eaed2667"
     },
     "cancer_extra.tsv": {
       "checksum": "f5ff8bfc3fd2a90703d85ab1b7e5ff8a"
@@ -1507,7 +1507,7 @@
       "checksum": "3c3fbd49c2e672d77c121ffae487e7f4"
     },
     "data/rank.rds": {
-      "checksum": "3d60c5d84a76451e9e9ce2c1d1fcbf70"
+      "checksum": "15e3dd0a879bf31144ea8a42d4ad3064"
     },
     "www/logo_hex2.png": {
       "checksum": "997cf2785cc93b1e29aa84c9161a99df"

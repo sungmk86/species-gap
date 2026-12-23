@@ -1,0 +1,30 @@
+# Re-attaching the mouse verdict keys (decided 2026-12-18)
+#
+# Why this is needed: with the move to Open Targets 26.12, the same trial can point to a different disease id for some pairs.
+#   Verdicts (PubMed papers, ClinicalTrials.gov protocols) are stored by (drug id, disease id), so when the disease id changes
+#   the verdict loses its place and the pair shows as "Not judged". Moving the key is enough to bring it back; the papers need not be read again.
+#
+# How they were found: the reports that made the pair in 26.09 were looked up, and the diseases that the same reports point to in 26.12 were taken as candidates
+#   (this list was picked by hand, not by code. Candidates: 80 verdict pairs without a place -> 61 candidate pairs that share a report).
+#   Only candidates were kept that (1) are the same, broader or narrower in the MONDO hierarchy, or (2) are the same disease under another name (other ontology, renamed disease).
+#
+# Not included:
+#   - candidates that share a report but are a different disease (ALISKIREN renal impairment -> hypertension, RILUZOLE depressive disorder -> bipolar disorder,
+#     BIRABRESIB non-small cell lung cancer -> triple-negative breast cancer, OBEFAZIMOD inflammation -> acute respiratory failure, TARANABANT metabolic syndrome -> obesity, etc.)
+#   - pairs that were excluded from judging (disease too broad) (BORTEZOMIB adenocarcinoma, COLCHICINE Orthocoronavirinae, DASATINIB cancer, etc.)
+#   - pairs that never had a verdict (PubMed not judged + no protocol). Moving them gains nothing
+#
+# One line is one pair. Both the PubMed and the protocol verdict are moved. Drug and disease ids were taken from the data.
+drugId	drug	oldDiseaseId	oldDisease	newDiseaseId	newDisease	rel	reason	decided
+CHEMBL4072833	EVOBRUTINIB	EFO_0803536	multiple sclerosis symptom measurement	MONDO_0005301	multiple sclerosis	same disease	26.09 assigned a measurement instead of a disease (the very term we had flagged as too broad) and 26.12 corrected it to the real disease name. The verdict from EAE mice applies unchanged	2026-12-18
+CHEMBL467	HYDROXYUREA	EFO_0803536	multiple sclerosis symptom measurement	MONDO_0005301	multiple sclerosis	same disease	Same reason as above (measurement -> real disease name)	2026-12-18
+CHEMBL191	LOSARTAN	EFO_1001248	non-alcoholic fatty liver	MONDO_0013209	metabolic dysfunction-associated steatotic liver disease	same disease	NAFLD was renamed MASLD. Same disease	2026-12-18
+CHEMBL428647	PACLITAXEL	MONDO_0009693	plasma cell myeloma	HP_0006775	Multiple myeloma	same disease	Multiple myeloma. 26.09 used a MONDO id and 26.12 an HPO id; it is the same disease	2026-12-18
+CHEMBL3287735	GSK2816126	MONDO_0009693	plasma cell myeloma	HP_0006775	Multiple myeloma	same disease	Same reason as above (MONDO -> HPO, same disease)	2026-12-18
+CHEMBL477772	PAZOPANIB	MONDO_0008903	lung cancer	MONDO_0005233	non-small cell lung carcinoma	narrower	26.12 narrowed lung cancer to non-small cell lung cancer. The ClinicalTrials.gov record also says Non Small Cell Lung Cancer	2026-12-18
+CHEMBL1421	DASATINIB ANHYDROUS	MONDO_0002691	liver cancer	MONDO_0007256	hepatocellular carcinoma	narrower	26.12 narrowed liver cancer to hepatocellular carcinoma. The original record also says Primary Hepatocellular Carcinoma	2026-12-18
+CHEMBL1237119	TREPROSTINIL	MONDO_0019340	scleroderma	MONDO_0005100	systemic sclerosis	narrower	26.12 narrowed scleroderma to systemic sclerosis. The original record also says Systemic Sclerosis. Note that the clinical outcome of the new pair is Ongoing	2026-12-18
+CHEMBL574737	UCN-01	MONDO_0005105	melanoma	MONDO_0005191	metastatic melanoma	narrower	26.12 narrowed melanoma to metastatic melanoma	2026-12-18
+CHEMBL1213492	GIVINOSTAT	MONDO_0011429	juvenile idiopathic arthritis	MONDO_0018456	polyarticular juvenile idiopathic arthritis	narrower	26.12 narrowed juvenile idiopathic arthritis to the polyarticular form	2026-12-18
+CHEMBL3287735	GSK2816126	MONDO_0018908	non-Hodgkin lymphoma	MONDO_0018905	diffuse large B-cell lymphoma	narrower	26.12 split non-Hodgkin lymphoma into diffuse large B-cell lymphoma and follicular lymphoma. One pair becomes two, so both get the same verdict	2026-12-18
+CHEMBL3287735	GSK2816126	MONDO_0018908	non-Hodgkin lymphoma	MONDO_0018906	follicular lymphoma	narrower	26.12 split non-Hodgkin lymphoma into diffuse large B-cell lymphoma and follicular lymphoma. One pair becomes two, so both get the same verdict	2026-12-18

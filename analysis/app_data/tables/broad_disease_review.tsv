@@ -1,0 +1,128 @@
+diseaseId	name	scope	reason
+MONDO_0005071	nervous system disorder	broad	organ system category
+MONDO_0005070	neoplasm	broad	all tumors category
+MONDO_0002602	central nervous system disorder	broad	organ system category
+MONDO_0005066	metabolic disease	broad	disease group category
+MONDO_0019052	inborn errors of metabolism	broad	disease group category
+MONDO_0004992	cancer	broad	all cancers category
+MONDO_0005381	bone disorder	broad	organ system category
+MONDO_0005151	endocrine system disorder	broad	organ system category
+MONDO_0005328	eye disorder	broad	organ system category
+EFO_0010282	gastrointestinal disease	broad	organ system category
+MONDO_0004995	cardiovascular disorder	broad	organ system category
+MONDO_0005093	skin disorder	broad	organ system category
+MONDO_0005046	immune system disorder	broad	organ system category
+MONDO_0005560	brain disorder	broad	organ system category
+MONDO_0005570	hematologic disorder	broad	organ system category
+MONDO_0005550	infectious disease	broad	disease group category
+MONDO_0005559	neurodegenerative disease	broad	disease group category
+MONDO_0004993	carcinoma	broad	histological type category (organ not specified)
+MONDO_0019056	neuromuscular disease	broad	disease group category
+MONDO_0700092	neurodevelopmental disorder	broad	disease group category
+MONDO_0003900	connective tissue disorder	broad	organ system category
+MONDO_0002118	urinary system disorder	broad	organ system category
+MONDO_0005267	heart disorder	broad	organ system category
+MONDO_0021223	digestive system neoplasm	broad	organ system tumor category
+MONDO_0021248	nervous system neoplasm	broad	organ system tumor category
+HP_0000478	Abnormality of the eye	broad	HPO phenotype category
+MONDO_0005385	vascular disorder	broad	organ system category
+MONDO_0019040	chromosomal disorder	broad	disease group category
+MONDO_0005087	respiratory system disorder	broad	organ system category
+MONDO_0005240	kidney disorder	broad	organ system category
+MONDO_0005165	benign neoplasm	broad	tumor category (organ not specified)
+MONDO_0005336	myopathy	broad	disease group category (cause not specified)
+MONDO_0005395	movement disorder	broad	symptom group category
+MONDO_0002334	hematopoietic and lymphoid system neoplasm	broad	all blood cancers category
+MONDO_0005586	head and neck neoplasm	keep	head and neck cancer is a clinical trial indication
+EFO_0004149	neuropathy	broad	category without a specified cause
+MONDO_0006130	central nervous system neoplasm	broad	used as an indication for brain tumors (borderline -> excluded)
+MONDO_0005283	retinal disorder	broad	organ category
+EFO_0002970	muscular disease	broad	disease group category
+MONDO_0044881	hematopoietic and lymphoid cell neoplasm	broad	all blood cancers category
+MONDO_0044970	mitochondrial disease	broad	used as an indication for mitochondrial disease (borderline -> excluded)
+MONDO_0004970	adenocarcinoma	broad	histological type category (organ not specified)
+MONDO_0002025	psychiatric disorder	broad	disease group category
+MONDO_0005113	bacterial infectious disease	broad	disease group category
+MONDO_0005872	nervous system cancer	broad	organ system tumor category
+MONDO_0003778	inborn error of immunity	broad	disease group category
+MONDO_0002525	inherited lipid metabolism disorder	broad	disease group category
+MONDO_0002515	hepatobiliary disorder	broad	organ system category
+MONDO_0005089	sarcoma	broad	used as an indication for sarcoma (borderline -> excluded)
+MONDO_0019060	bone neoplasm	broad	used as an indication for bone tumors (borderline -> excluded)
+MONDO_0021094	immunodeficiency disease	broad	disease group category
+MONDO_0005027	epilepsy	keep	epilepsy is a clinical trial indication
+MONDO_0004580	retinal degeneration	broad	used as an indication for retinal degeneration (borderline -> excluded)
+MONDO_0005084	mental disorder	broad	disease group category
+MONDO_0004994	cardiomyopathy	keep	cardiomyopathy is a clinical trial indication
+MONDO_0019118	inherited retinal dystrophy	keep	indication: inherited retinal disease
+MONDO_0021350	neoplasm of thorax	broad	body region category
+MONDO_0006181	digestive system carcinoma	broad	organ system category
+MONDO_0004736	inborn disorder of amino acid metabolism	broad	disease group category
+HP_0000077	Abnormality of the kidney	broad	HPO phenotype category
+MONDO_0005275	lung disorder	broad	organ category
+MONDO_0001416	female reproductive organ cancer	broad	organ system tumor category
+MONDO_0005453	congenital heart disease	keep	indication: congenital heart disease
+MONDO_0005554	rheumatic disorder	keep	all drugs are anti-inflammatory painkillers, and mouse models of arthritis exist (decided 2026-12-14)
+MONDO_0005627	head and neck cancer	keep	indication: head and neck cancer
+MONDO_0005154	liver disorder	broad	organ category
+MONDO_0005047	infertility disorder	broad	indication: infertility (borderline -> excluded)
+MONDO_0002531	skin neoplasm	broad	organ tumor category
+MONDO_0005108	viral infectious disease	broad	disease group category
+MONDO_0018078	soft tissue sarcoma	keep	indication: soft tissue sarcoma
+MONDO_0002280	anemia	keep	indication: anemia
+MONDO_0002714	central nervous system cancer	broad	indication: brain tumors (borderline -> excluded)
+MONDO_0019952	congenital myopathy	keep	indication: congenital myopathy
+MONDO_0005157	lymphoid neoplasm	broad	blood cancer category
+MONDO_0007179	autoimmune disease	broad	disease group category
+MONDO_0021211	brain neoplasm	keep	indication: brain tumors
+MONDO_0015514	hereditary endocrine growth disease	broad	disease group category
+MONDO_0020121	muscular dystrophy	keep	indication: muscular dystrophy
+MONDO_0002406	dermatitis	keep	indication: dermatitis
+MONDO_0005062	lymphoma	keep	indication: lymphoma
+MONDO_0005335	colorectal neoplasm	keep	indication: colorectal cancer
+MONDO_0000437	cerebellar ataxia	keep	indication: cerebellar ataxia
+HP_0100543	Cognitive impairment	broad	HPO symptom category
+MONDO_0001531	blood coagulation disease	broad	disease group category
+MONDO_0002039	cognitive disorder	broad	symptom group category
+MONDO_0021042	glioma	keep	indication: glioma
+MONDO_0015650	epilepsy syndrome	keep	indication: epilepsy syndrome
+MONDO_0005040	germ cell tumor	keep	indication: germ cell tumor
+MONDO_0020128	motor neuron disorder	broad	indication: motor neuron disease (borderline -> excluded)
+HP_0000708	Atypical behavior	broad	HPO symptom category
+HP_0001268	Mental deterioration	broad	HPO symptom category
+MONDO_0002545	spinal cord disorder	broad	organ category
+MONDO_0005059	leukemia	keep	indication: leukemia
+MONDO_0001627	dementia	keep	indication: dementia
+MONDO_0005096	squamous cell carcinoma	broad	histological type category (organ not specified)
+MONDO_0024296	vascular neoplasm	broad	tumor category
+MONDO_0019496	neuroendocrine neoplasm	keep	indication: neuroendocrine tumor
+MONDO_0003757	paraplegia	broad	symptom category
+MONDO_0005170	myeloid neoplasm	broad	indication: myeloid neoplasm (borderline -> excluded)
+MONDO_0005135	parasitic infectious disease	broad	disease group category
+MONDO_0019064	hereditary spastic paraplegia	keep	indication: hereditary spastic paraplegia
+MONDO_0021068	ovarian neoplasm	keep	indication: ovarian cancer
+MONDO_0002657	breast disorder	broad	organ category
+MONDO_0003240	thyroid gland disorder	broad	organ category
+MONDO_0005814	intestinal cancer	broad	indication: intestinal cancer (borderline -> excluded)
+MONDO_0021181	inherited blood coagulation disorder	broad	disease group category
+MONDO_0002038	head and neck carcinoma	keep	indication: head and neck cancer
+MONDO_0005372	male infertility	keep	indication: male infertility
+MONDO_0010643	acute leukemia	keep	indication: acute leukemia
+MONDO_0021138	bone marrow cancer	broad	tumor category (borderline)
+EFO_0004251	myeloproliferative disorder	keep	indication: myeloproliferative disorder
+MONDO_0004983	spermatogenic failure	keep	indication: spermatogenic failure
+MONDO_0021100	breast neoplasm	keep	indication: breast cancer
+MONDO_0005365	hearing loss disorder	broad	indication: hearing loss (borderline -> excluded)
+MONDO_0004972	adenoma	broad	histological type category (organ not specified)
+MONDO_0015626	Charcot-Marie-Tooth disease	keep	indication: Charcot-Marie-Tooth disease
+EFO_0803536	multiple sclerosis symptom measurement	keep	all drugs are MS drugs, and the EAE mouse model exists (decided 2026-12-14)
+MP_0001845	inflammation	keep	the drugs are steroids and anti-inflammatory painkillers, and mouse models of inflammation exist (decided 2026-12-14)
+MP_0001914	hemorrhage	broad	mouse phenotype term, bleeding without a site or cause (decided 2026-12-13)
+EFO_0006890	fibrosis	broad	fibrosis without a specified organ (decided 2026-12-13)
+HP_0012378	Fatigue	broad	symptom (fatigue), no disease model (decided 2026-12-13)
+HP_0001259	Coma	broad	symptom (coma), no disease model (decided 2026-12-13)
+HP_0000713	Agitation	broad	symptom (agitation), no disease model (decided 2026-12-13)
+HP_0025502	Overweight	broad	condition (overweight), no disease model (decided 2026-12-13)
+MONDO_0020753	Orthocoronavirinae infectious disease	broad	the whole subfamily Orthocoronavirinae (decided 2026-12-13)
+EFO_0002950	pregnancy	broad	pregnancy is not a disease to be treated but a condition of the trial participants (decided 2026-12-12, applied to the score table 2026-12-13)
+EFO_0004318	smoking behavior	broad	smoking behavior has no mouse disease model in which a treatment effect can be seen (decided 2026-12-12, applied to the score table 2026-12-13)

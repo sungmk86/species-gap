@@ -1,6 +1,6 @@
-# 사람-쥐 단백질 서열 정렬 (M1 서열 근거 팝업에서 쓴다)
-# 전역 정렬 (Needleman-Wunsch, Gotoh 방식의 gap), 점수표 BLOSUM62, gap 시작 10 / 늘이기 0.5 (EMBOSS needle 기본값)
-# 계산은 C++ (Rcpp) 로 한다. 앱이 처음 켜질 때 한 번 컴파일한다 (몇 초).
+# Human-mouse protein sequence alignment (used in the M1 sequence evidence pop-up)
+# Global alignment (Needleman-Wunsch with Gotoh affine gaps), BLOSUM62, gap open 10 / extend 0.5 (EMBOSS needle defaults)
+# Computed in C++ (Rcpp). Compiled once when the app first starts (a few seconds).
 
 blosum62_text <- "
    A  R  N  D  C  Q  E  G  H  I  L  K  M  F  P  S  T  W  Y  V  B  Z  X  *
@@ -49,15 +49,15 @@ List nw_align(std::string a, std::string b, IntegerMatrix S, std::string alphabe
   for (int i = 1; i <= n; i++) {
     for (int j = 1; j <= m; j++) {
       int k = i * W + j, d = (i - 1) * W + (j - 1), u = (i - 1) * W + j, l = i * W + (j - 1);
-      // M: a_i 와 b_j 를 맞춤
+      // M: a_i aligned to b_j
       int best = M[d], from = 0;
       if (X[d] > best) { best = X[d]; from = 1; }
       if (Y[d] > best) { best = Y[d]; from = 2; }
       M[k] = best + S(ia[i - 1], ib[j - 1]); tM[k] = from;
-      // X: a_i 를 gap 과 맞춤 (위에서 옴)
+      // X: a_i aligned to a gap (from above)
       int x0 = M[u] - go, x1 = X[u] - ge, x2 = Y[u] - go;
       if (x0 >= x1 && x0 >= x2) { X[k] = x0; tX[k] = 0; } else if (x1 >= x2) { X[k] = x1; tX[k] = 1; } else { X[k] = x2; tX[k] = 2; }
-      // Y: b_j 를 gap 과 맞춤 (왼쪽에서 옴)
+      // Y: b_j aligned to a gap (from the left)
       int y0 = M[l] - go, y1 = X[l] - go, y2 = Y[l] - ge;
       if (y0 >= y1 && y0 >= y2) { Y[k] = y0; tY[k] = 0; } else if (y1 >= y2) { Y[k] = y1; tY[k] = 1; } else { Y[k] = y2; tY[k] = 2; }
     }
@@ -76,14 +76,14 @@ List nw_align(std::string a, std::string b, IntegerMatrix S, std::string alphabe
   return List::create(_["ok"] = true, _["a"] = ra, _["b"] = rb, _["score"] = score);
 }')
 
-# 두 서열을 정렬하고, 칸마다 같음 / 비슷함 (BLOSUM62 > 0) / 다름 / gap 을 붙여 돌려준다
+# Align two sequences and label every column as same / similar (BLOSUM62 > 0) / different / gap
 align_pair <- function(h, m) {
   S <- B62 * 2L; storage.mode(S) <- "integer"
   r <- nw_align(toupper(h), toupper(m), S, B62_alphabet, 20L, 1L)
   if (!isTRUE(r$ok)) return(NULL)
   a <- strsplit(r$a, "")[[1]]; b <- strsplit(r$b, "")[[1]]
   sim <- mapply(function(x, y) if (x == "-" || y == "-") NA_integer_ else B62[x, y], a, b)
-  type <- ifelse(a == "-" | b == "-", "gap", ifelse(a == b, "같음", ifelse(sim > 0, "비슷함", "다름")))
+  type <- ifelse(a == "-" | b == "-", "gap", ifelse(a == b, "same", ifelse(sim > 0, "similar", "different")))
   hpos <- cumsum(a != "-"); hpos[a == "-"] <- NA
   mpos <- cumsum(b != "-"); mpos[b == "-"] <- NA
   data.frame(col = seq_along(a), h = a, m = b, type = type, hpos = hpos, mpos = mpos, stringsAsFactors = FALSE)

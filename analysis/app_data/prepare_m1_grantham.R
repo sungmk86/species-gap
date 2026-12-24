@@ -3,15 +3,16 @@
 #   The rules of M2 (analysis/structural_gap/06_pocket_score.R) are applied to the whole protein:
 #     identical residue = 0, different residue = Grantham distance (5-215), human residue opposite a gap (missing in mouse) = 215,
 #     positions with a residue outside the standard 20 (X, U, etc.) are left out. Residues found only in mouse (gap on the human side) are not counted (based on the human length).
-#   Alignment: the same align.R as the M1 pop-up of the app (Needleman-Wunsch, BLOSUM62, gap 10 / 0.5), human and mouse UniProt sequences (evidence.rds$prot)
+#   Alignment: align.R in this folder (Needleman-Wunsch, BLOSUM62, gap 10 / 0.5), human and mouse UniProt sequences (evidence.rds$prot)
 # Run (in the repository root, after prepare_evidence.R):
 #   mamba run -n species-gap Rscript analysis/app_data/prepare_m1_grantham.R
 # Output: web/data/m1_grantham.rds (one row per target)
 # Data folder: data/ of this repository. To use another folder, set the environment variable SPECIES_GAP_DATA (for example in ~/.Renviron)
 species_data <- Sys.getenv("SPECIES_GAP_DATA", unset = "data")
-# To protect the app's memory, align.R does not align if there are more than 16 million cells (about 4,000 x 4,000 residues).
-#   This script runs only once, so it uses a copy with the limit raised to 30 million cells (long proteins such as RYR1, RYR3, PRKDC, APOB). The app file is unchanged.
-eval(parse(text = sub("> 1.6e7", "> 3e7", paste(readLines("web/align.R"), collapse = "\n"), fixed = TRUE)))
+# align.R does not align if there are more than 16 million cells (about 4,000 x 4,000 residues; the limit protected the memory of the app,
+#   which aligned on screen until 2026-12-24). This script raises the limit to 30 million cells for long proteins such as RYR1, RYR3,
+#   PRKDC and APOB. The file align.R itself is unchanged.
+eval(parse(text = sub("> 1.6e7", "> 3e7", paste(readLines("analysis/app_data/align.R"), collapse = "\n"), fixed = TRUE)))
 prot <- readRDS("web/data/evidence.rds")$prot
 
 # Grantham (1974) distance table: same numbers as 06_pocket_score.R

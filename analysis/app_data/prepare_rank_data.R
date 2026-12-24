@@ -3,6 +3,8 @@
 # Run (in the repository root):
 #   mamba run -n species-gap Rscript analysis/app_data/prepare_rank_data.R
 # Output: web/data/rank.rds (the file the app reads)
+#   The app (web/app.R) only reads this file and shows it (decided 2026-12-24). Every column it shows is made here, including
+#   the disease groups, the cancer column, the drug-approved column and the drug-disease table, which the app computed itself before.
 #
 # One row = one (drug, target, disease).
 #   drug-disease: OT clinical_report, reports with exactly one drug name (placebo not counted) and a disease id
@@ -17,6 +19,8 @@
 #   M3 genomic context (target)           : not analyzed yet, so NA (plan: AlphaGenome)
 #   M4 GRN (target x disease)             : not analyzed yet, so NA
 #   Combined score = M2-M4 turned into 0-1 percentiles per module, then averaged over the modules that have a value (2026-12-10: M1 left out)
+#   For now M1-M4, the combined score and the M2 evidence are left empty (NA) (decided 2026-12-24): this script builds the
+#   human clinical outcomes only (see section 4).
 # Clinical outcome (decided 2026-12-01): approved anywhere = approved. Approval sources and withdrawal records are kept separately.
 # Downloaded source files are never modified.
 
@@ -233,128 +237,60 @@ tr$disease <- ds$name[kd]
 cancer_id <- "MONDO_0005070"   # neoplasm (OT 26.09)
 is_cancer_d <- vapply(seq_len(nrow(ds)), function(i) ds$id[i] == cancer_id || cancer_id %in% ds$ancestors[[i]], FALSE)
 tr$isCancer <- is_cancer_d[kd]
+# Cancer rule (decided 2026-12-11; moved here from the app on 2026-12-24): is the thing the drug aims at a tumor (cells that have accumulated somatic mutations)?
+#   Tumors carry different mutations in each person, which mixes with the mouse-human difference, so they are kept apart.
+#   = under MONDO neoplasm (above) + tables/cancer_extra.tsv (23 precancers, tumor syndromes, etc.).
+#   The old keyword rule (tumor etc. in the name, OT area "cancer or benign tumor") was dropped: it also caught prostatic hyperplasia, cancer pain and pseudotumor cerebri.
+cx <- read.delim("analysis/app_data/tables/cancer_extra.tsv", comment.char = "#", colClasses = "character")
+tr$isCancer <- tr$isCancer %in% TRUE | tr$diseaseId %in% cx$diseaseId
 ta_first <- vapply(ds$therapeuticAreas, function(x) if (length(x)) x[1] else NA_character_, "")
 tr$therapeuticArea <- ds$name[match(ta_first[kd], ds$id)]
 # All therapeutic areas (names from OT disease.therapeuticAreas, joined with "; "). One disease can appear in several panels of the per-group plots (decided 2026-12-05)
 ta_all <- vapply(ds$therapeuticAreas, function(x) if (length(x)) paste(ds$name[match(x, ds$id)], collapse = "; ") else NA_character_, "")
 tr$therapeuticAreas <- ta_all[kd]
+# 10 disease groups (decided 2026-12-06: the keyword method of the Google Sheet "disease classification table", applied to the OT diseases; moved here from the app on 2026-12-24).
+#   Cancer = the isCancer column above. Others = keywords in the OT therapeutic area names (therapeuticAreas above).
+#   A disease that matches several groups goes into all of them (joined with "; "). One that matches none goes into "11 Other".
+#   Exception: a cancer goes only into Cancer (decided 2026-12-11: otherwise small cell lung cancer or ovarian cancer also landed in Metabolic/endocrine, etc.)
+grp_kw <- list("01 Cancer" = NULL,
+               "02 Neuro/psychiatric" = "nervous system|psychiatric",
+               "03 Infection" = "infectious",
+               "04 Metabolic/endocrine" = "endocrine|metabolic|nutritional",
+               "05 Cardiovascular" = "cardiovascular",
+               "06 Immune/inflammatory" = "immune",
+               "07 Urinary/reproductive" = "urinary|reproductive|pregnancy",
+               "08 Musculoskeletal/skin" = "musculoskeletal|integumentary",
+               "09 Digestive/liver" = "gastrointestinal|hepatobiliary",
+               "10 Respiratory" = "respiratory")
+grp_of <- function(dis, areas, cancer) {
+  areas <- tolower(ifelse(is.na(areas), "", areas))
+  g <- vapply(names(grp_kw), function(nm) if (nm == "01 Cancer") cancer
+                                          else grepl(grp_kw[[nm]], areas), logical(length(dis)))
+  if (is.null(dim(g))) g <- matrix(g, nrow = 1, dimnames = list(NULL, names(grp_kw)))
+  g[g[, "01 Cancer"], names(grp_kw) != "01 Cancer"] <- FALSE
+  out <- apply(g, 1, function(r) paste(names(grp_kw)[r], collapse = "; "))
+  ifelse(out == "", "11 Other", out)
+}
+ug <- unique(tr[, c("diseaseId", "disease", "therapeuticAreas", "isCancer")])
+ug$group10 <- grp_of(ug$disease, ug$therapeuticAreas, ug$isCancer)
+tr$group10 <- ug$group10[match(tr$diseaseId, ug$diseaseId)]
 
 # ---- 4. Scores ----
-idt <- read.delim(file.path(species_data, "processed", "ensembl_orthologs", "002_human_mouse_identity.tsv"))
-m <- match(tr$targetId, idt$humanGeneId)
-tr$identity <- ifelse(idt$hasMouseOrtholog[m] %in% TRUE, idt$identity[m], NA)
-tr$mouseGene <- ifelse(idt$hasMouseOrtholog[m] %in% TRUE, idt$mouseSymbol[m], "")
-tr$m1Basis <- ifelse(is.na(tr$identity), "", "Protein (Ensembl)")
-# miRNA targets: replaced with the sequence identity of the mature miRNA (miRBase) (decided 2026-12-02, prepare_mirna.R)
-mir <- readRDS("web/data/mirna.rds")
-k <- match(tr$targetId, mir$targetId)
-is_mir <- !is.na(k) & !is.na(mir$identity[k])
-tr$identity[is_mir] <- mir$identity[k[is_mir]]
-tr$mouseGene[is_mir] <- mir$mouseSymbol[k[is_mir]]
-tr$m1Basis[is_mir] <- ifelse(mir$seedSame[k[is_mir]], "Mature miRNA (miRBase), same seed region", "Mature miRNA (miRBase), different seed region")
-tr$m1_pct <- round(100 - tr$identity, 2)          # M1 = 100 - identity % (% of differing residues). Higher = more different (decided 2026-12-06)
-# M1 = Grantham-weighted (decided 2026-12-11: the M2 method applied to the whole protein, prepare_m1_grantham.R).
-#   The previous value (% of differing residues) is kept as m1_pct. miRNA targets are nucleotide sequences and keep the previous method.
-#   If the mouse counterpart is not one-to-one, all candidates are computed and the lowest value is used. Mouse sequence: Swiss-Prot, otherwise the Ensembl canonical protein.
-m1g <- readRDS("web/data/m1_grantham.rds"); kg <- match(tr$targetId, m1g$targetId)
-tr$m1 <- tr$m1_pct
-tr$m1[!is_mir] <- m1g$m1[kg[!is_mir]]
-ok_g <- !is_mir & !is.na(tr$m1)
-tr$mouseGene[ok_g] <- m1g$mouseSymbol[kg[ok_g]]
-tr$m1Basis[!is_mir] <- ifelse(ok_g[!is_mir], paste0("Protein, Grantham-weighted (mouse ", m1g$mouseSeqSource[kg[!is_mir]],
-                                  ifelse(m1g$orthologyType[kg[!is_mir]] %in% "ortholog_one2one", "", ", not one-to-one → lowest among the candidates"), ")"), "")
-cat("M1 Grantham: rows with a protein target", sum(!is_mir), ", with a value", sum(ok_g), "\n")
-
-# Scores are read from the finished drug-target table. Only the full list of human positions needed by the pop-up is added here.
-read_m2_evidence <- function(dir) {
-  read_tab <- function(name) read.delim(file.path(dir, name), quote = "", na.strings = "")
-  pair_key <- function(x) paste(x$drugId, x$targetId, sep = "|")
-  sc <- read_tab("m2_scores.tsv")
-  pairs <- read_tab("pockets_by_pair.tsv")
-  sites <- read_tab("pdb_pockets.tsv")
-  key <- pair_key(sc)
-  k <- match(key, pair_key(pairs))
-  stopifnot(!anyDuplicated(key), !anyDuplicated(pair_key(pairs)), !anyNA(k),
-            identical(sc$pocket_source, pairs$pocket_source[k]))
-  # Map the receptor_seq coordinates of the first row, already used in step 06, to human UniProt coordinates.
-  site <- match(key, pair_key(sites))
-  prot <- readRDS("web/data/evidence.rds")$prot
-  seqs <- prot$humanSeq[match(sc$humanUniprot, prot$humanUniprot)]
-  source("web/align.R", local = TRUE)
-  clean <- function(s) gsub("[^ARNDCQEGHILKMFPSTWYVBZX]", "X", toupper(s))
-  # Same rule as step 06 (2026-12-09): a PDB residue is mapped only if at least 80% of the window of 5 on each side (11 positions) matches UniProt
-  #   (the position itself may differ: point mutations made to get crystals). This stops added pieces of engineered proteins (e.g. the TLR4 chain of 2Z65) from landing at an unrelated end.
-  #   The match rate counts only columns with a residue on both sides (gaps from parts not visible in the crystal do not lower it).
-  trusted_mpos <- function(al, half = 5L, min_identity = 0.8) {
-    pair <- which(!is.na(al$hpos) & !is.na(al$mpos))
-    s <- al$type[pair] == "same"
-    n <- length(s); i <- seq_len(n); cs <- c(0, cumsum(s))
-    lo <- pmax(1L, i - half); hi <- pmin(n, i + half)
-    ok <- logical(nrow(al))
-    ok[pair] <- (cs[hi + 1] - cs[lo]) / (hi - lo + 1) >= min_identity
-    ifelse(ok, al$mpos, NA_integer_)
-  }
-  sc$positions <- vapply(seq_along(key), function(i) {
-    src <- sc$pocket_source[i]
-    h <- seqs[i]
-    if (is.na(src) || is.na(h)) return(NA_character_)
-    if (src == "predicted") {
-      pos <- as.integer(strsplit(pairs$predicted_residues[k[i]], " ", fixed = TRUE)[[1]])
-    } else if (src == "PDB") {
-      j <- site[i]
-      if (is.na(j)) stop("Missing PDB site for ", key[i])
-      al <- align_pair(clean(sites$receptor_seq[j]), clean(h))
-      if (is.null(al)) return(NA_character_)
-      chain <- as.integer(sub("^[A-Za-z]+", "", strsplit(sites$res_renum[j], " +")[[1]]))
-      pos <- trusted_mpos(al)[match(chain, al$hpos)]
-    } else stop("Unknown pocket source: ", src)
-    pos <- sort(unique(pos[!is.na(pos) & pos >= 1L & pos <= nchar(h)]))
-    if (length(pos)) paste(pos, collapse = " ") else NA_character_
-  }, character(1))
-  # For the PDB crystal structure view (requested 2026-12-08): pocket residues are split into same as / different from mouse,
-  #   in the author numbering of that PDB chain (BioLiP res_pdb). res_pdb and res_renum list the same residues in the same order.
-  sc$pdb <- sites$pdb[site]; sc$pdb_chain <- sites$chain[site]; sc$ccd <- sites$ccd[site]
-  sc$ligand_chain <- sites$ligand_chain[site]; sc$pdb_resolution <- sites$resolution[site]
-  pdb_split <- lapply(seq_along(key), function(i) {
-    j <- site[i]
-    if (!identical(sc$pocket_source[i], "PDB") || is.na(j) || sc$status[i] != "ok" || is.na(seqs[i]))
-      return(c(NA_character_, NA_character_))
-    al <- align_pair(clean(sites$receptor_seq[j]), clean(seqs[i]))
-    if (is.null(al)) return(c(NA_character_, NA_character_))
-    renum <- as.integer(sub("^[A-Za-z]+", "", strsplit(sites$res_renum[j], " +")[[1]]))
-    auth <- sub("^[A-Za-z]+(-?[0-9]+).*$", "\\1", strsplit(sites$res_pdb[j], " +")[[1]])
-    stopifnot(length(renum) == length(auth))
-    uni <- trusted_mpos(al)[match(renum, al$hpos)]
-    changed <- if (is.na(sc$changes[i])) character(0) else
-      sub("^.([0-9]+).$", "\\1", strsplit(sc$changes[i], " ", fixed = TRUE)[[1]])
-    d <- !is.na(uni) & as.character(uni) %in% changed
-    # Only residues that were mapped reliably are drawn (positions with uni = NA are not in the score either)
-    c(paste(auth[!is.na(uni) & !d], collapse = " "), paste(auth[d], collapse = " "))
-  })
-  sc$pdb_same <- vapply(pdb_split, `[`, "", 1)
-  sc$pdb_diff <- vapply(pdb_split, `[`, "", 2)
-  scored <- sc$status == "ok"
-  pos <- strsplit(sc$positions[scored], " ", fixed = TRUE)
-  ch <- strsplit(ifelse(is.na(sc$changes[scored]), "", sc$changes[scored]), " ", fixed = TRUE)
-  distances <- strsplit(ifelse(is.na(sc$change_distances[scored]), "", sc$change_distances[scored]), " ", fixed = TRUE)
-  distance_sum <- vapply(distances, function(v) sum(as.integer(v[v != "excluded"])), integer(1))
-  stopifnot(!anyNA(sc$positions[scored]), all(lengths(pos) == sc$n_pocket[scored]),
-            all(lengths(ch) == sc$n_pocket[scored] - sc$n_same[scored]),
-            all(mapply(function(a, p) all(sub("^.([0-9]+).$", "\\1", a) %in% p), ch, pos)),
-            all(lengths(ch) == lengths(distances)), all(distance_sum == sc$grantham_sum[scored]),
-            all(sc$n_used[scored] + sc$n_excluded[scored] == sc$n_pocket[scored]),
-            all(abs(sc$m2[scored] - 100 * distance_sum / (215 * sc$n_used[scored])) < 1e-10),
-            all(is.finite(sc$m2[scored]) & sc$m2[scored] >= 0 & sc$m2[scored] <= 100),
-            all(is.na(sc$m2[!scored])))
-  rownames(sc) <- key
-  sc[, c("drugId", "targetId", "humanUniprot", "pocket_source", "status", "m2", "m2_pct",
-         "n_pocket", "n_same", "positions", "changes", "change_distances", "n_used", "n_excluded", "grantham_sum",
-         "pdb", "pdb_chain", "ccd", "ligand_chain", "pdb_resolution", "pdb_same", "pdb_diff")]
-}
-m2_evidence <- read_m2_evidence(file.path(species_data, "processed", "structural_gap"))
-tr$m2 <- m2_evidence$m2[match(paste(tr$drugId, tr$targetId, sep = "|"), rownames(m2_evidence))]
+# M1-M4 and their evidence are left empty (NA) for now (decided 2026-12-24), so this script needs only the human clinical data above.
+#   The previous score code is in the git history of this file (commit 78d28c7).
+tr$identity <- NA_real_
+tr$mouseGene <- ""
+tr$m1Basis <- ""
+tr$m1 <- NA_real_
+tr$m1_pct <- NA_real_
+tr$m2 <- NA_real_
 tr$m3 <- NA_real_
 tr$m4 <- NA_real_
+# The app looks up the M2 evidence of a pair in this table. It keeps its columns but has no rows until M2 is added back.
+m2_cols <- c("drugId", "targetId", "humanUniprot", "pocket_source", "status", "m2", "m2_pct",
+             "n_pocket", "n_same", "positions", "changes", "change_distances", "n_used", "n_excluded", "grantham_sum",
+             "pdb", "pdb_chain", "ccd", "ligand_chain", "pdb_resolution", "pdb_same", "pdb_diff")
+m2_evidence <- as.data.frame(setNames(rep(list(character(0)), length(m2_cols)), m2_cols), stringsAsFactors = FALSE)
 
 # Combined score = M2-M4 turned into 0-1 percentiles per module, then the mean over modules that have a value (mean, na.rm = TRUE) x 100
 #   (decided 2026-12-10: M1 sequence is left out and only M2-M4 are combined. M1 is only shown on its own)
@@ -498,14 +434,63 @@ if (file.exists(pp_f)) {
 } else {
   cat("Warning:", pp_f, "not found, so every protocol verdict is set to Not judged\n")
 }
+# Mouse verdict "Not eligible" (requested 2026-12-17; moved here from the app on 2026-12-24). The mouse-paper verdicts (pubmed_mouse_v2.R) and the
+#   protocol verdicts (protocol_tool.py) were made only for small molecules among the pairs stopped for lack of efficacy.
+#   The lack-of-efficacy pairs whose drug is not classed as a small molecule (antibody, protein, unknown, ...) were never eligible,
+#   so they are shown separately from "Not judged", which reads as "not done yet".
+not_sm <- tr$result == "Stopped for lack of efficacy" & (is.na(tr$drugType) | tr$drugType != "Small molecule")
+tr$mouseVerdict[not_sm & tr$mouseVerdict == "Not judged"] <- "Not eligible"
+tr$protocolVerdict[not_sm & tr$protocolVerdict == "Not judged"] <- "Not eligible"
+
+# Drug approved (per drug, decided 2026-12-10; moved here from the app on 2026-12-24): "Yes" if there is an APPROVAL record for any disease, otherwise "No".
+#   WITHDRAWAL records do not change the answer; they are only shown in parentheses. They give no reason
+#   (business, safety and efficacy reasons are mixed) and most are EMA records for one product (brand).
+#   Example: ATALUREN has no approval record, only an EMA withdrawal (2025-03-28, conditional approval not renewed because efficacy was not confirmed) -> "No (WITHDRAWAL)".
+# Decided 2026-12-11: approval reports without a disease id and approval reports of combination products also count as "approved somewhere" (approval_any above).
+#   They add no approved rows to the ranking table; they are used only for the parentheses in "Drug approved" and for the filter below (drug_results).
+#   Yes = this table has an approved row (disease id present, single drug) / Yes (disease not given) = only approval reports without a disease id (e.g. FDA labels)
+#   / Yes (combination) = approved only in a product together with other drugs (e.g. SACUBITRIL)
+has_row <- unique(tr$drugId[tr$result == "Approved"])
+appr_base <- ifelse(tr$drugId %in% has_row, "Yes",
+             ifelse(tr$drugId %in% approval_any$drugId[approval_any$noDisease], "Yes (disease not given)",
+             ifelse(tr$drugId %in% approval_any$drugId[approval_any$combo], "Yes (combination)", "No")))
+wd <- tr$drugId %in% tr$drugId[tr$withdrawal %in% TRUE]
+tr$drugApproval <- ifelse(!wd, appr_base, ifelse(grepl("\\)$", appr_base), sub("\\)$", ", WITHDRAWAL)", appr_base), paste0(appr_base, " (WITHDRAWAL)")))
 
 keep <- c("drug", "drugId", "drugType", "nTargets", "target", "targetId", "mouseGene", "identity", "m1Basis",
-          "disease", "diseaseId", "therapeuticArea", "therapeuticAreas", "isCancer", "broadDisease", "mouseVerdict", "protocolVerdict",
+          "disease", "diseaseId", "therapeuticArea", "therapeuticAreas", "isCancer", "group10", "broadDisease", "mouseVerdict", "protocolVerdict",
           "m1", "m1_pct", "m2", "m3", "m4", "total",
-          "result", "resultDate", "resultNote", "approvalSources", "approvalYear", "withdrawal", "bestPhase", "negativeTrials", "nReports", "relatedDiseases",
+          "result", "resultDate", "resultNote", "approvalSources", "approvalYear", "withdrawal", "drugApproval", "bestPhase", "negativeTrials", "nReports", "relatedDiseases",
           "parentDiseases", "childDiseases")
 tr <- tr[order(-tr$total, na.last = TRUE), keep]
 rownames(tr) <- NULL
+
+# Drug-disease table (decided 2026-12-10; moved here from the app on 2026-12-24): one row = drug + disease. Targets are joined into one cell,
+#   M1-M4 are the highest score among the targets of that drug (higher = more different). The combined score is recomputed within this table
+#   in the same way (mean of percentiles, pct() above). rep_* = row number (in triples) of the drug-target-disease row that gave that score;
+#   the details view of the app shows that row.
+make_pair_table <- function(t) {
+  g <- split(seq_len(nrow(t)), paste(t$drugId, t$diseaseId))
+  pick <- function(v) vapply(g, function(i) { j <- i[!is.na(v[i])]; if (length(j)) j[which.max(v[j])] else i[1] }, 1L)
+  d <- t[vapply(g, `[`, 1L, 1), ]
+  d$target <- vapply(g, function(i) paste(unique(t$target[i]), collapse = ", "), "")
+  d$targetId <- vapply(g, function(i) paste(unique(t$targetId[i]), collapse = ", "), "")
+  for (m in c("m1", "m2", "m3", "m4", "total")) {
+    d[[paste0("rep_", m)]] <- unname(pick(t[[m]]))
+    if (m != "total") d[[m]] <- t[[m]][d[[paste0("rep_", m)]]]
+  }
+  d$total <- round(100 * rowMeans(cbind(pct(d$m2), pct(d$m3), pct(d$m4)), na.rm = TRUE), 2)   # M2-M4, without M1
+  d$total[is.nan(d$total)] <- NA_real_
+  rownames(d) <- NULL
+  d
+}
+pair_table <- make_pair_table(tr)
+# Clinical outcomes of each drug, for the app filter that hides every row of a drug that falls into two or more of the checked outcomes (decided 2026-12-11).
+#   A drug approved somewhere (Drug approved = Yes ...) gets one extra "Approved" entry (no rows are added to the ranking table).
+drug_results <- unique(rbind(tr[, c("drugId", "result")],
+                             data.frame(drugId = unique(tr$drugId[startsWith(tr$drugApproval, "Yes")]), result = "Approved")))
+rownames(drug_results) <- NULL
+cat("Drug-disease table:", nrow(pair_table), "rows\n")
 
 # Source reports (shown when a row is clicked in the app): looked up by the drug-disease key
 rep <- rd[, c("drugId", "diseaseId", "reportId", "stage", "source", "status", "negative", "year")]
@@ -518,10 +503,10 @@ rep <- cbind(rep, urls[match(rep$reportId, urls$id), c("url", "title", "trialPha
                                                        "trialWhyStopped", "trialStopReasonCategories")])
 
 dir.create("web/data", showWarnings = FALSE)
-saveRDS(list(made = Sys.time(), triples = tr, reports = rep, m2Evidence = m2_evidence, approvalAny = approval_any,
+saveRDS(list(made = Sys.time(), triples = tr, pairs = pair_table, drugResults = drug_results, reports = rep,
+             m2Evidence = m2_evidence, approvalAny = approval_any,
              funnel = c(reports = n_all, quality = n_qc, one_drug = n_one, report_disease = nrow(rd),
                         drug_disease = nrow(dd), triples = nrow(tr))),
         "web/data/rank.rds")
 cat("Saved: web/data/rank.rds\n")
 print(table(tr$result))
-cat("Rows without an M1 sequence value (no mouse counterpart):", sum(is.na(tr$m1)), "\n")

@@ -42,6 +42,7 @@ species-gap/
 │  ├─ raw/             # Downloaded source data
 │  └─ processed/       # Processed data for analysis
 ├─ analysis/
+│  ├─ app_data/       # Builds the Shiny app data (web/data); run order in its README
 │  ├─ target_mining/
 │  │  ├─ 02_chembl/    # ChEMBL probe and extract
 │  │  └─ 03_opentargets/ # Open Targets download, checksum, and row counts
@@ -49,6 +50,6 @@ species-gap/
 │  ├─ genomic_context/
 │  ├─ network_gap/
 │  └─ validation/
-├─ web/                # R Shiny web application
+├─ web/                # R Shiny web application (reads web/data/rank.rds and shows it)
 └─ outputs/            # Figures, reports, manuscripts, and releases
 ```

@@ -1,6 +1,6 @@
-# Human-mouse protein sequence alignment (used in the M1 sequence evidence pop-up)
+# Human-mouse protein sequence alignment (used by prepare_m1_grantham.R for M1; moved here from web/ on 2026-12-24)
 # Global alignment (Needleman-Wunsch with Gotoh affine gaps), BLOSUM62, gap open 10 / extend 0.5 (EMBOSS needle defaults)
-# Computed in C++ (Rcpp). Compiled once when the app first starts (a few seconds).
+# Computed in C++ (Rcpp). Compiled when this file is loaded (a few seconds).
 
 blosum62_text <- "
    A  R  N  D  C  Q  E  G  H  I  L  K  M  F  P  S  T  W  Y  V  B  Z  X  *

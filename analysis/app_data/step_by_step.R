@@ -202,39 +202,39 @@ ranking[ranking$drugId == my_drug, c("drug", "target", "disease", "result")]
 # ==== 7. Add the scores ====
 # All scores go from 0 (human = mouse) to 100 (very different)
 
-# 7a. M2 = how different is the drug binding pocket? One score for each drug + target
-m2 <- read.delim(file.path(data_dir, "processed/structural_gap/m2_scores.tsv"), quote = "", na.strings = "")
-my_m2 <- m2[m2$drugId == my_drug, ]
-my_m2[, c("targetId", "n_used", "n_same", "changes", "change_distances", "grantham_sum", "m2")]
+# 7a. M1 = how different is the drug binding pocket? One score for each drug + target
+m1 <- read.delim(file.path(data_dir, "processed/structural_gap/m1_scores.tsv"), quote = "", na.strings = "")
+my_m1 <- m1[m1$drugId == my_drug, ]
+my_m1[, c("targetId", "n_used", "n_same", "changes", "change_distances", "grantham_sum", "m1")]
 
-# How M2 is made: add up the chemical distance (Grantham) of every changed amino acid,
+# How M1 is made: add up the chemical distance (Grantham) of every changed amino acid,
 # then divide by the largest possible sum (215 for each position)
-100 * my_m2$grantham_sum / (215 * my_m2$n_used)         # the same numbers as my_m2$m2
+100 * my_m1$grantham_sum / (215 * my_m1$n_used)         # the same numbers as my_m1$m1
 
-ranking$m2 <- m2$m2[match(paste(ranking$drugId, ranking$targetId), paste(m2$drugId, m2$targetId))]
-sum(!is.na(ranking$m2))                                 # -> 70620 rows have an M2 score
+ranking$m1 <- m1$m1[match(paste(ranking$drugId, ranking$targetId), paste(m1$drugId, m1$targetId))]
+sum(!is.na(ranking$m1))                                 # -> 70620 rows have an M1 score
 
-# 7b. M1 = the same idea for the whole protein. One score for each target (made by prepare_m1_grantham.R)
-m1 <- readRDS("web/data/m1_grantham.rds")
-ranking$m1 <- m1$m1[match(ranking$targetId, m1$targetId)]
+# 7b. M0 = the same idea for the whole protein. One score for each target (made by prepare_m0_grantham.R)
+m0 <- readRDS("web/data/m0_grantham.rds")
+ranking$m0 <- m0$m0[match(ranking$targetId, m0$targetId)]
 
-# A few targets are microRNAs, not proteins. For them M1 = % of different bases (made by prepare_mirna.R)
+# A few targets are microRNAs, not proteins. For them M0 = % of different bases (made by prepare_mirna.R)
 mirna    <- readRDS("web/data/mirna.rds")
 k        <- match(ranking$targetId, mirna$targetId)
 is_mirna <- !is.na(mirna$identity[k])
-ranking$m1[is_mirna] <- round(100 - mirna$identity[k][is_mirna], 2)
+ranking$m0[is_mirna] <- round(100 - mirna$identity[k][is_mirna], 2)
 
-# 7c. Combined score = the position of M2 among all rows (0 = lowest, 100 = highest)
-#     M3 and M4 will be added here later. M1 is shown in the app but is not part of the combined score
-position <- rank(ranking$m2, na.last = "keep")          # rows without M2 stay empty (NA)
-ranking$total <- round(100 * (position - 1) / (sum(!is.na(ranking$m2)) - 1), 2)
+# 7c. Combined score = the position of M1 among all rows (0 = lowest, 100 = highest)
+#     M2 and M3 will be added here later. M0 is shown in the app but is not part of the combined score
+position <- rank(ranking$m1, na.last = "keep")          # rows without M1 stay empty (NA)
+ranking$total <- round(100 * (position - 1) / (sum(!is.na(ranking$m1)) - 1), 2)
 
 
 # ==== 8. The finished ranking table ====
 
 ranking <- ranking[order(-ranking$total), ]             # most different first
-head(ranking[, c("drug", "target", "disease", "result", "m1", "m2", "total")], 10)
-ranking[ranking$drugId == my_drug, c("drug", "target", "disease", "result", "m1", "m2", "total")]
+head(ranking[, c("drug", "target", "disease", "result", "m0", "m1", "total")], 10)
+ranking[ranking$drugId == my_drug, c("drug", "target", "disease", "result", "m0", "m1", "total")]
 table(ranking$result)
 
 # Note: the first screen of the app shows one row per drug-disease (the highest score among the targets) and ranks those rows again,
@@ -249,6 +249,6 @@ same <- match(paste(app$drugId, app$targetId, app$diseaseId),
 nrow(app) == nrow(ranking)                              # -> TRUE
 anyNA(same)                                             # -> FALSE (every row of the app was found)
 all(app$result == ranking$result[same])                 # -> TRUE
+all.equal(app$m0,    ranking$m0[same])                  # -> TRUE
 all.equal(app$m1,    ranking$m1[same])                  # -> TRUE
-all.equal(app$m2,    ranking$m2[same])                  # -> TRUE
 all.equal(app$total, ranking$total[same])               # -> TRUE

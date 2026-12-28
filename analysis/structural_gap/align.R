@@ -1,5 +1,5 @@
 # Global protein alignment used by 06_pocket_score.R.
-# Same method as M1 of the MINDGap app: Needleman-Wunsch with affine gaps
+# Same method as M0 of the MINDGap app: Needleman-Wunsch with affine gaps
 # (Gotoh), BLOSUM62, gap open 10 / extend 0.5 (EMBOSS needle defaults; scores
 # are doubled to keep integers). Written in C++ through Rcpp, compiled on first use.
 

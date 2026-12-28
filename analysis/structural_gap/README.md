@@ -1,6 +1,6 @@
 # structural_gap
 
-M2 of the MINDGap app: how different the drug binding pocket is between the
+M1 of the MINDGap app: how different the drug binding pocket is between the
 human target protein and its mouse ortholog. Scored per drug x target.
 
 Where the pocket comes from (decided 2026-12-08):
@@ -13,21 +13,21 @@ Where the pocket comes from (decided 2026-12-08):
    (decided 2026-12-08; `MIN_PLDDT` changes the cut-off). Below 50 AlphaFold
    usually has no fixed shape, and those residues made most gap positions.
    If half or more of the pocket is dropped, or fewer than 5 residues are left,
-   the pair gets no score (`m2` missing, status `low_plddt`).
+   the pair gets no score (`m1` missing, status `low_plddt`).
 
 A `pocket_source` column keeps the two apart.
 
-Score: `m2 = 100 × sum of Grantham distances / (215 × number of positions used)`.
+Score: `m1 = 100 × sum of Grantham distances / (215 × number of positions used)`.
 The distance is 0 for a match. For two different standard amino acids, use
 [Grantham (1974), Table 2](https://doi.org/10.1126/science.185.4154.862)
 ([AAindex GRAR740104](https://www.genome.jp/entry/aaindex:GRAR740104)).
 A standard amino acid opposite a gap counts as 215. If either residue is
 non-standard (for example X or U), exclude the position from both the sum and
-the count. If no positions remain, `m2` is missing.
+the count. If no positions remain, `m1` is missing.
 
-`m2_pct` keeps the original percentage of pocket residues that differ, including
+`m1_pct` keeps the original percentage of pocket residues that differ, including
 gaps.
-Both scores use the same human–mouse sequence alignment as M1, not mouse structures.
+Both scores use the same human–mouse sequence alignment as M0, not mouse structures.
 
 Scope: small-molecule drugs. Antibody and protein drugs (epitopes) are not
 covered yet.
@@ -78,9 +78,9 @@ mamba run -n species-gap Rscript analysis/structural_gap/06_pocket_score.R
 | `03_install_p2rank.R` | Downloads and unpacks P2Rank | under 1 minute |
 | `04_download_alphafold.R` | Downloads the AlphaFold human proteome archive (4.8 GB) and unpacks the target models | long; the EBI server drops connections, run again to continue |
 | `05_predicted_pockets.R` | Runs P2Rank on the AlphaFold models and picks one pocket per pair | about 10 minutes |
-| `06_pocket_score.R` | M2 score per pair | under 1 minute |
+| `06_pocket_score.R` | M1 score per pair | under 1 minute |
 | `helpers.R` | Shared functions (repository root, download, SHA256) | |
-| `align.R` | Global alignment (Needleman-Wunsch, BLOSUM62), same as M1 | |
+| `align.R` | Global alignment (Needleman-Wunsch, BLOSUM62), same as M0 | |
 
 `01_download.R` does not download a file again when it is already there.
 The EBI FTP server sometimes refuses connections. Run the script again
@@ -112,7 +112,7 @@ In `data/processed/structural_gap/`:
 | `p2rank/` | human protein | raw P2Rank output |
 | `predicted_pockets.tsv` | protein x predicted pocket | uniprot, rank, score, probability, n_residues, residues (UniProt positions) |
 | `pockets_by_pair.tsv` | drug x target | pocket_source (`PDB` / `predicted` / empty); rank-1 predicted pocket used (`predicted_residues`, pLDDT >= 50), before the filter (`predicted_residues_all`) and number dropped (`predicted_n_low_plddt`) |
-| `m2_scores.tsv` | drug x target | n_pocket, n_same, n_similar, n_different, n_gap, m2, changes (e.g. `Y108F`), status |
+| `m1_scores.tsv` | drug x target | n_pocket, n_same, n_similar, n_different, n_gap, m1, changes (e.g. `Y108F`), status |
 
 ## Expected result (downloads of 2026-12-08)
 
@@ -141,7 +141,7 @@ into fragments (longer than 2,700 amino acids, not used), 4 not in the archive.
 | predicted (P2Rank rank 1) | 6,905 |
 | none (no AlphaFold model or no predicted pocket) | 154 |
 
-| M2 status (`m2_scores.tsv`) | Pairs |
+| M1 status (`m1_scores.tsv`) | Pairs |
 |---|---|
 | ok | 6,564 |
 | low_plddt (too little of the predicted pocket left after the pLDDT filter) | 5 |
@@ -154,7 +154,7 @@ Rank-1 predicted pockets of 1,000 proteins have 24,994 residues; 624 (2.5%, in
 18 pairs keep too little of the pocket (half or more dropped, or fewer than 5
 residues left) and get no score; 13 of them had no mouse ortholog anyway.
 
-| Pocket source | Scored pairs | Pocket residues (median) | M2 = 0 | M2 mean (Grantham) |
+| Pocket source | Scored pairs | Pocket residues (median) | M1 = 0 | M1 mean (Grantham) |
 |---|---|---|---|---|
 | PDB | 625 | 9 | 87% | 0.6 |
 | predicted | 5,939 | 23 | 72% | 0.7 |

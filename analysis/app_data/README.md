@@ -26,7 +26,7 @@ source URL and download time. Do not edit files under `data/raw/`.
 | `raw/ensembl/20261130` | Ensembl 116 human-mouse orthologs | `002_mouse_orthologs.R` (also builds the table below) |
 | `raw/who_icd11/20261205` | WHO ICD-11 MMS Simple Tabulation | `download_icd11.R` |
 | `raw/mirbase/20261202` | miRBase mature miRNA sequences | `download_mirbase.R` |
-| `processed/structural_gap` | M2 binding-pocket scores (not read while M2 is left empty) | [`analysis/structural_gap`](../structural_gap/README.md) |
+| `processed/structural_gap` | M1 binding-pocket scores (not read while M1 is left empty) | [`analysis/structural_gap`](../structural_gap/README.md) |
 | `processed/pubmed_mouse`, `processed/ctgov_protocols` | Mouse verdicts (optional) | Tools not in this repository. Without them both verdict columns read "Not judged". |
 
 Download scripts skip a file that is already there. `download_extra.R` asks
@@ -42,7 +42,7 @@ Download scripts skip a file that is already there. `download_extra.R` asks
 | 3 | `mamba run -n species-gap Rscript analysis/app_data/002_mouse_orthologs.R` | Ensembl 116 orthologs | `processed/ensembl_orthologs/002_human_mouse_identity.tsv` |
 | 4 | `mamba run -n species-gap Rscript analysis/app_data/prepare_mirna.R` | Open Targets 26.09, miRBase, orthologs | `web/data/mirna.rds` |
 | 5 | `mamba run -n species-gap Rscript analysis/app_data/prepare_evidence.R` | `web/data/rank.rds`, Open Targets 26.09, UniProt, Ensembl, orthologs | `web/data/evidence.rds` |
-| 6 | `mamba run -n species-gap Rscript analysis/app_data/prepare_m1_grantham.R` | `web/data/evidence.rds`, UniProt, Ensembl, `align.R` | `web/data/m1_grantham.rds` |
+| 6 | `mamba run -n species-gap Rscript analysis/app_data/prepare_m0_grantham.R` | `web/data/evidence.rds`, UniProt, Ensembl, `align.R` | `web/data/m0_grantham.rds` |
 | 7 | `mamba run -n species-gap Rscript analysis/app_data/prepare_icd.R` | `web/data/rank.rds`, Open Targets 26.09, ICD-11 | `web/data/icd.rds` |
 
 `salt_to_parent.R` is used by step 2 (salt forms merged into the parent drug).
@@ -52,18 +52,18 @@ its rules at the top. `align.R` (sequence alignment) is used by step 6.
 Step 2 is all the app needs. It builds the human clinical outcomes and every
 column the app shows, including the disease groups, the cancer column, the
 drug-approved column and the drug-disease table (the app computed these four
-itself until 2026-12-24). For now M1-M4, the combined score and the M2
+itself until 2026-12-24). For now M0-M3, the combined score and the M1
 evidence in `rank.rds` are left empty (decided 2026-12-24).
 
-Steps 3-7 build the data of the former score pop-ups and of M1 (`mirna.rds`,
-`evidence.rds`, `m1_grantham.rds`, `icd.rds`). Since 2026-12-24 the app does
+Steps 3-7 build the data of the former score pop-ups and of M0 (`mirna.rds`,
+`evidence.rds`, `m0_grantham.rds`, `icd.rds`). Since 2026-12-24 the app does
 not read them. They stay in `web/data/` for now; where they go is decided when
 the explanations are redone.
 
 ### Order of the steps
 
 Step 2 reads no file of `web/data/`, so the steps can run in the order above
-from an empty `web/data/`. Steps 5 and 7 and the M2 pairs
+from an empty `web/data/`. Steps 5 and 7 and the M1 pairs
 (`analysis/structural_gap/00_pairs.R`) read `rank.rds`, but only its drug,
 target, disease and drug type columns.
 
@@ -72,7 +72,7 @@ What has been checked:
 - 2026-12-24: from an empty `web/`, step 2 gives the same 121,321 rows as the
   `rank.rds` of 2026-12-23, which still had the scores. The other 26 columns,
   the trial reports, the list of approved drugs and the row counts of each
-  filter are identical. The score columns are empty and the M2 evidence has
+  filter are identical. The score columns are empty and the M1 evidence has
   no rows.
 - 2026-12-24, app that only reads `rank.rds`: the columns that step 2 now makes
   (disease groups, cancer, drug approved, "Not eligible" verdicts, the
@@ -85,7 +85,7 @@ What has been checked:
 
 ## Known gaps
 
-- `evidence.rds`, `m1_grantham.rds` and `icd.rds` were built from the
+- `evidence.rds`, `m0_grantham.rds` and `icd.rds` were built from the
   Open Targets 26.09 table. The 26.12 ranking table has 410 targets and 600
   diseases that are not in them.
 - With the current `rank.rds`, step 7 stops: 96 of its diseases are not in the
@@ -100,6 +100,6 @@ What has been checked:
 `step_by_step.R` follows one drug through the steps of `prepare_rank_data.R`,
 one short line at a time, and compares the result with `web/data/rank.rds`.
 Open it in R and run it line by line. It does not use `SPECIES_GAP_DATA`:
-set `data_dir` near the top to your data folder. Its last lines compare M1, M2
+set `data_dir` near the top to your data folder. Its last lines compare M0, M1
 and the combined score with `rank.rds`, where they are now empty, so those
 three checks no longer give `TRUE`.

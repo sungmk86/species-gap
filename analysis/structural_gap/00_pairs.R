@@ -1,6 +1,6 @@
 # Input list: small-molecule drug-target pairs of the MINDGap app.
 #
-# M2 (binding pocket) is scored per drug x target. The pairs come from the
+# M1 (binding pocket) is scored per drug x target. The pairs come from the
 # MINDGap app ranking table (drug-target-disease rows built from Open Targets
 # 26.09). Until the app pipeline is in this repository, this script reads the
 # app data folder:

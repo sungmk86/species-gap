@@ -1,8 +1,8 @@
-# 03_shiny_species-gap_v1: M1 for miRNA targets (human-mouse comparison of mature miRNA sequences) (decided 2026-12-02)
+# 03_shiny_species-gap_v1: M0 for miRNA targets (human-mouse comparison of mature miRNA sequences) (decided 2026-12-02)
 #
 # Run (in the repository root, after download_mirbase.R and before prepare_rank_data.R):
 #   mamba run -n species-gap Rscript analysis/app_data/prepare_mirna.R
-# Output: web/data/mirna.rds  (prepare_rank_data.R reads it and replaces M1 of the miRNA targets)
+# Output: web/data/mirna.rds  (prepare_rank_data.R reads it and replaces M0 of the miRNA targets)
 #
 # Why: the miRNA identity in Ensembl is based on the precursor (hairpin). The part that does the work is the mature miRNA (about 22 nt),
 #     and the drugs (miravirsen, cobomarsen, lademirsen) also bind the mature miRNA. So targets that are not proteins are compared by the sequence of their functional product.

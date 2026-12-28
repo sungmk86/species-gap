@@ -117,7 +117,7 @@ src$predicted_residues_all <- ifelse(is.na(src$pocket_source) | use_pred, top$re
 src$predicted_n_low_plddt <- ifelse(is.na(src$pocket_source) | use_pred, top$n_low_plddt[k], NA)
 # Too little of the pocket left to trust (decided 2026-12-08): half or more of the
 # rank-1 pocket dropped for low pLDDT, or fewer than 5 residues left. The pocket
-# stays "predicted" but predicted_residues is emptied, so 06 gives M2 = NA
+# stays "predicted" but predicted_residues is emptied, so 06 gives M1 = NA
 # (status low_plddt) instead of a score from a few residues.
 n_all <- lengths(strsplit(src$predicted_residues_all, " +"))
 n_kept <- ifelse(is.na(src$predicted_residues), 0L, lengths(strsplit(src$predicted_residues, " +")))
@@ -137,5 +137,5 @@ cat(sprintf("Rank-1 pockets: %d proteins, residues %d, dropped for pLDDT < %g: %
             nrow(top), sum(lengths(strsplit(top$residues_all, " +"))), min_plddt, sum(top$n_low_plddt),
             100 * sum(top$n_low_plddt) / sum(lengths(strsplit(top$residues_all, " +"))),
             sum(top$n_low_plddt > 0), sum(is.na(top$residues))))
-cat("Pairs with too little pocket left (>= half dropped or < 5 residues; M2 = NA):",
+cat("Pairs with too little pocket left (>= half dropped or < 5 residues; M1 = NA):",
     sum(src$predicted_low_confidence), "\n")

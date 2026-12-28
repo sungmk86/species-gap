@@ -1,4 +1,4 @@
-# Human-mouse protein sequence alignment (used by prepare_m1_grantham.R for M1; moved here from web/ on 2026-12-24)
+# Human-mouse protein sequence alignment (used by prepare_m0_grantham.R for M0; moved here from web/ on 2026-12-24)
 # Global alignment (Needleman-Wunsch with Gotoh affine gaps), BLOSUM62, gap open 10 / extend 0.5 (EMBOSS needle defaults)
 # Computed in C++ (Rcpp). Compiled when this file is loaded (a few seconds).
 

@@ -13,13 +13,13 @@
 #          Isotope-labeled drugs, such as deuterated drugs and radiotherapeutics, are different drugs and are not merged.
 #          Example: MIROGABALIN BESYLATE (CHEMBL3545257) -> MIROGABALIN (CHEMBL3545125). The molecule that binds the target is the same.
 # Scores (0-100, higher = human and mouse differ more. Decided 2026-12-06: most different = 100. This reversed the decision of 2026-12-01 (most similar = 100))
-#   (decided 2026-12-01: M1 sequence, M2 structure, M3 context, M4 GRN)
-#   M1 sequence (target)                  : real value, human-mouse protein sequence identity % (Ensembl 116)
-#   M2 binding pocket (compound x target) : mean Grantham distance between the human and mouse pocket residues, scaled to 0-100
-#   M3 genomic context (target)           : not analyzed yet, so NA (plan: AlphaGenome)
-#   M4 GRN (target x disease)             : not analyzed yet, so NA
-#   Combined score = M2-M4 turned into 0-1 percentiles per module, then averaged over the modules that have a value (2026-12-10: M1 left out)
-#   For now M1-M4, the combined score and the M2 evidence are left empty (NA) (decided 2026-12-24): this script builds the
+#   (decided 2026-12-01: M0 sequence, M1 structure, M2 context, M3 GRN)
+#   M0 sequence (target)                  : real value, human-mouse protein sequence identity % (Ensembl 116)
+#   M1 binding pocket (compound x target) : mean Grantham distance between the human and mouse pocket residues, scaled to 0-100
+#   M2 genomic context (target)           : not analyzed yet, so NA (plan: AlphaGenome)
+#   M3 GRN (target x disease)             : not analyzed yet, so NA
+#   Combined score = M1-M3 turned into 0-1 percentiles per module, then averaged over the modules that have a value (2026-12-10: M0 left out)
+#   For now M0-M3, the combined score and the M1 evidence are left empty (NA) (decided 2026-12-24): this script builds the
 #   human clinical outcomes only (see section 4).
 # Clinical outcome (decided 2026-12-01): approved anywhere = approved. Approval sources and withdrawal records are kept separately.
 # Downloaded source files are never modified.
@@ -218,7 +218,7 @@ ct <- unique(ct)
 tg <- as.data.frame(read_ot("target")[, c("id", "approvedSymbol", "biotype")])
 # Targets (decided 2026-12-02): every target with an Ensembl gene id (ENSG) is used, whatever its type.
 #   Besides protein-coding genes this includes antibody and T cell receptor gene segments (e.g. OMALIZUMAB -> IGHE) and miRNAs (e.g. MIRAVIRSEN -> MIR122).
-#   miRNA targets are not proteins, so M1 and M2 can be NA. (All 1,548 targets of clinical_target in OT 26.09 are ENSG)
+#   miRNA targets are not proteins, so M0 and M1 can be NA. (All 1,548 targets of clinical_target in OT 26.09 are ENSG)
 ct <- ct[ct$targetId %in% tg$id, ]
 ct$nTargets <- as.integer(table(ct$drugId)[ct$drugId])
 
@@ -276,30 +276,30 @@ ug$group10 <- grp_of(ug$disease, ug$therapeuticAreas, ug$isCancer)
 tr$group10 <- ug$group10[match(tr$diseaseId, ug$diseaseId)]
 
 # ---- 4. Scores ----
-# M1-M4 and their evidence are left empty (NA) for now (decided 2026-12-24), so this script needs only the human clinical data above.
+# M0-M3 and their evidence are left empty (NA) for now (decided 2026-12-24), so this script needs only the human clinical data above.
 #   The previous score code is in the git history of this file (commit 78d28c7).
 tr$identity <- NA_real_
 tr$mouseGene <- ""
-tr$m1Basis <- ""
+tr$m0Basis <- ""
+tr$m0 <- NA_real_
+tr$m0_pct <- NA_real_
 tr$m1 <- NA_real_
-tr$m1_pct <- NA_real_
 tr$m2 <- NA_real_
 tr$m3 <- NA_real_
-tr$m4 <- NA_real_
-# The app looks up the M2 evidence of a pair in this table. It keeps its columns but has no rows until M2 is added back.
-m2_cols <- c("drugId", "targetId", "humanUniprot", "pocket_source", "status", "m2", "m2_pct",
+# The app looks up the M1 evidence of a pair in this table. It keeps its columns but has no rows until M1 is added back.
+m1_cols <- c("drugId", "targetId", "humanUniprot", "pocket_source", "status", "m1", "m1_pct",
              "n_pocket", "n_same", "positions", "changes", "change_distances", "n_used", "n_excluded", "grantham_sum",
              "pdb", "pdb_chain", "ccd", "ligand_chain", "pdb_resolution", "pdb_same", "pdb_diff")
-m2_evidence <- as.data.frame(setNames(rep(list(character(0)), length(m2_cols)), m2_cols), stringsAsFactors = FALSE)
+m1_evidence <- as.data.frame(setNames(rep(list(character(0)), length(m1_cols)), m1_cols), stringsAsFactors = FALSE)
 
-# Combined score = M2-M4 turned into 0-1 percentiles per module, then the mean over modules that have a value (mean, na.rm = TRUE) x 100
-#   (decided 2026-12-10: M1 sequence is left out and only M2-M4 are combined. M1 is only shown on its own)
+# Combined score = M1-M3 turned into 0-1 percentiles per module, then the mean over modules that have a value (mean, na.rm = TRUE) x 100
+#   (decided 2026-12-10: M0 sequence is left out and only M1-M3 are combined. M0 is only shown on its own)
 #   (decided 2026-12-02: mean of percentiles). NA if no module has a value.
 pct <- function(x) {
   if (all(is.na(x))) return(rep(NA_real_, length(x)))
   r <- rank(x, na.last = "keep", ties.method = "average"); (r - 1) / (sum(!is.na(x)) - 1)
 }
-P <- cbind(pct(tr$m2), pct(tr$m3), pct(tr$m4))   # M1 does not go into the combined score (decided 2026-12-10)
+P <- cbind(pct(tr$m1), pct(tr$m2), pct(tr$m3))   # M0 does not go into the combined score (decided 2026-12-10)
 tr$total <- round(100 * rowMeans(P, na.rm = TRUE), 2)
 tr$total[is.nan(tr$total)] <- NA_real_
 
@@ -457,16 +457,16 @@ appr_base <- ifelse(tr$drugId %in% has_row, "Yes",
 wd <- tr$drugId %in% tr$drugId[tr$withdrawal %in% TRUE]
 tr$drugApproval <- ifelse(!wd, appr_base, ifelse(grepl("\\)$", appr_base), sub("\\)$", ", WITHDRAWAL)", appr_base), paste0(appr_base, " (WITHDRAWAL)")))
 
-keep <- c("drug", "drugId", "drugType", "nTargets", "target", "targetId", "mouseGene", "identity", "m1Basis",
+keep <- c("drug", "drugId", "drugType", "nTargets", "target", "targetId", "mouseGene", "identity", "m0Basis",
           "disease", "diseaseId", "therapeuticArea", "therapeuticAreas", "isCancer", "group10", "broadDisease", "mouseVerdict", "protocolVerdict",
-          "m1", "m1_pct", "m2", "m3", "m4", "total",
+          "m0", "m0_pct", "m1", "m2", "m3", "total",
           "result", "resultDate", "resultNote", "approvalSources", "approvalYear", "withdrawal", "drugApproval", "bestPhase", "negativeTrials", "nReports", "relatedDiseases",
           "parentDiseases", "childDiseases")
 tr <- tr[order(-tr$total, na.last = TRUE), keep]
 rownames(tr) <- NULL
 
 # Drug-disease table (decided 2026-12-10; moved here from the app on 2026-12-24): one row = drug + disease. Targets are joined into one cell,
-#   M1-M4 are the highest score among the targets of that drug (higher = more different). The combined score is recomputed within this table
+#   M0-M3 are the highest score among the targets of that drug (higher = more different). The combined score is recomputed within this table
 #   in the same way (mean of percentiles, pct() above). rep_* = row number (in triples) of the drug-target-disease row that gave that score;
 #   the details view of the app shows that row.
 make_pair_table <- function(t) {
@@ -475,11 +475,11 @@ make_pair_table <- function(t) {
   d <- t[vapply(g, `[`, 1L, 1), ]
   d$target <- vapply(g, function(i) paste(unique(t$target[i]), collapse = ", "), "")
   d$targetId <- vapply(g, function(i) paste(unique(t$targetId[i]), collapse = ", "), "")
-  for (m in c("m1", "m2", "m3", "m4", "total")) {
+  for (m in c("m0", "m1", "m2", "m3", "total")) {
     d[[paste0("rep_", m)]] <- unname(pick(t[[m]]))
     if (m != "total") d[[m]] <- t[[m]][d[[paste0("rep_", m)]]]
   }
-  d$total <- round(100 * rowMeans(cbind(pct(d$m2), pct(d$m3), pct(d$m4)), na.rm = TRUE), 2)   # M2-M4, without M1
+  d$total <- round(100 * rowMeans(cbind(pct(d$m1), pct(d$m2), pct(d$m3)), na.rm = TRUE), 2)   # M1-M3, without M0
   d$total[is.nan(d$total)] <- NA_real_
   rownames(d) <- NULL
   d
@@ -504,7 +504,7 @@ rep <- cbind(rep, urls[match(rep$reportId, urls$id), c("url", "title", "trialPha
 
 dir.create("web/data", showWarnings = FALSE)
 saveRDS(list(made = Sys.time(), triples = tr, pairs = pair_table, drugResults = drug_results, reports = rep,
-             m2Evidence = m2_evidence, approvalAny = approval_any,
+             m1Evidence = m1_evidence, approvalAny = approval_any,
              funnel = c(reports = n_all, quality = n_qc, one_drug = n_one, report_disease = nrow(rd),
                         drug_disease = nrow(dd), triples = nrow(tr))),
         "web/data/rank.rds")

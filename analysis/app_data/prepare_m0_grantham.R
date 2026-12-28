@@ -1,12 +1,12 @@
-# Compute M1 with the same Grantham weighting as M2 (requested 2026-12-11)
-#   M1 = 100 x (sum of Grantham distances over the human protein positions) / (215 x number of usable human positions)
-#   The rules of M2 (analysis/structural_gap/06_pocket_score.R) are applied to the whole protein:
+# Compute M0 with the same Grantham weighting as M1 (requested 2026-12-11)
+#   M0 = 100 x (sum of Grantham distances over the human protein positions) / (215 x number of usable human positions)
+#   The rules of M1 (analysis/structural_gap/06_pocket_score.R) are applied to the whole protein:
 #     identical residue = 0, different residue = Grantham distance (5-215), human residue opposite a gap (missing in mouse) = 215,
 #     positions with a residue outside the standard 20 (X, U, etc.) are left out. Residues found only in mouse (gap on the human side) are not counted (based on the human length).
 #   Alignment: align.R in this folder (Needleman-Wunsch, BLOSUM62, gap 10 / 0.5), human and mouse UniProt sequences (evidence.rds$prot)
 # Run (in the repository root, after prepare_evidence.R):
-#   mamba run -n species-gap Rscript analysis/app_data/prepare_m1_grantham.R
-# Output: web/data/m1_grantham.rds (one row per target)
+#   mamba run -n species-gap Rscript analysis/app_data/prepare_m0_grantham.R
+# Output: web/data/m0_grantham.rds (one row per target)
 # Data folder: data/ of this repository. To use another folder, set the environment variable SPECIES_GAP_DATA (for example in ~/.Renviron)
 species_data <- Sys.getenv("SPECIES_GAP_DATA", unset = "data")
 # align.R does not align if there are more than 16 million cells (about 4,000 x 4,000 residues; the limit protected the memory of the app,
@@ -46,14 +46,14 @@ stopifnot(isSymmetric(grantham), max(grantham) == 215L, grantham["L", "I"] == 5L
 clean <- function(s) gsub("[^ARNDCQEGHILKMFPSTWYVBZX]", "X", toupper(s))
 one <- function(h, m) {
   al <- tryCatch(align_pair(clean(h), clean(m)), error = function(e) NULL)
-  if (is.null(al)) return(c(m1 = NA, n_used = NA, n_excluded = NA, grantham_sum = NA, pct_diff = NA))
+  if (is.null(al)) return(c(m0 = NA, n_used = NA, n_excluded = NA, grantham_sum = NA, pct_diff = NA))
   al <- al[al$h != "-", ]                                   # human positions only
   i <- match(al$h, aa20); j <- match(al$m, aa20)
   d <- rep(NA_integer_, nrow(al))
   ok <- !is.na(i) & !is.na(j); d[ok] <- grantham[cbind(i[ok], j[ok])]
   d[!is.na(i) & al$m == "-"] <- 215L
   used <- !is.na(d)
-  c(m1 = 100 * sum(d[used]) / (215 * sum(used)), n_used = sum(used), n_excluded = sum(!used),
+  c(m0 = 100 * sum(d[used]) / (215 * sum(used)), n_used = sum(used), n_excluded = sum(!used),
     grantham_sum = sum(d[used]), pct_diff = 100 * mean(al$h[used] != al$m[used]))
 }
 # Collect the sequences (decided 2026-12-11)
@@ -70,32 +70,32 @@ ens <- c(read_fa(file.path(raw, "ensembl/20261211/canonical_protein_missing.fast
 mu <- read.delim(file.path(raw, "ensembl/20261201/mouse_gene_uniprot.tsv")); mu <- mu[mu[[2]] %in% names(sp_m), ]
 mouse_seq <- function(g) { a <- mu[[2]][mu[[1]] == g]; if (length(a)) return(c(sp_m[[a[1]]], "UniProt Swiss-Prot"))
   if (!is.na(ens[g])) return(c(ens[[g]], "Ensembl canonical")); c(NA, NA) }
-# Mouse counterpart candidates (Ensembl 116 BioMart). If there is a one-to-one counterpart, only that one; otherwise (one-to-many, many-to-many) all candidates are computed and the lowest M1 is used (decided 2026-12-11)
+# Mouse counterpart candidates (Ensembl 116 BioMart). If there is a one-to-one counterpart, only that one; otherwise (one-to-many, many-to-many) all candidates are computed and the lowest M0 is used (decided 2026-12-11)
 o <- read.delim(file.path(raw, "ensembl/20261130/ensembl_human_mouse_orthologs.tsv"), check.names = FALSE)
 names(o)[1:5] <- c("h", "hs", "m", "ms", "type"); o <- o[o$m != "", ]
 t0 <- Sys.time()
 rows <- lapply(seq_len(nrow(prot)), function(k) {
   g <- prot$targetId[k]; hs <- prot$humanSeq[k]; if (is.na(hs) && !is.na(ens[g])) hs <- ens[[g]]
   oo <- unique(o[o$h == g, c("m", "ms", "type")])
-  base <- data.frame(targetId = g, m1 = NA_real_, n_used = NA, n_excluded = NA, grantham_sum = NA, pct_diff = NA,
+  base <- data.frame(targetId = g, m0 = NA_real_, n_used = NA, n_excluded = NA, grantham_sum = NA, pct_diff = NA,
                      mouseGene = NA_character_, mouseSymbol = NA_character_, orthologyType = NA_character_, mouseSeqSource = NA_character_,
                      nCandidates = nrow(oo), nScored = 0L, humanSeqUsed = hs, mouseSeqUsed = NA_character_, humanSeqSource = ifelse(is.na(prot$humanSeq[k]), ifelse(is.na(hs), NA, "Ensembl canonical"), "UniProt Swiss-Prot"))
   if (!nrow(oo) || is.na(hs)) return(base)
   if (any(oo$type == "ortholog_one2one")) oo <- oo[oo$type == "ortholog_one2one", ][1, ]
   sc <- lapply(seq_len(nrow(oo)), function(j) { ms <- mouse_seq(oo$m[j]); if (is.na(ms[1])) return(NULL); c(one(hs, ms[1]), src = ms[2], j = j, seq = ms[1]) })
-  sc <- sc[!vapply(sc, is.null, FALSE)]; sc <- sc[!vapply(sc, function(v) is.na(v[["m1"]]), FALSE)]
+  sc <- sc[!vapply(sc, is.null, FALSE)]; sc <- sc[!vapply(sc, function(v) is.na(v[["m0"]]), FALSE)]
   if (!length(sc)) return(base)
-  b <- sc[[which.min(vapply(sc, function(v) as.numeric(v[["m1"]]), 0))]]; j <- as.integer(b[["j"]])
-  base$m1 <- as.numeric(b[["m1"]]); base$n_used <- as.numeric(b[["n_used"]]); base$n_excluded <- as.numeric(b[["n_excluded"]])
+  b <- sc[[which.min(vapply(sc, function(v) as.numeric(v[["m0"]]), 0))]]; j <- as.integer(b[["j"]])
+  base$m0 <- as.numeric(b[["m0"]]); base$n_used <- as.numeric(b[["n_used"]]); base$n_excluded <- as.numeric(b[["n_excluded"]])
   base$grantham_sum <- as.numeric(b[["grantham_sum"]]); base$pct_diff <- as.numeric(b[["pct_diff"]])
   base$mouseGene <- oo$m[j]; base$mouseSymbol <- oo$ms[j]; base$orthologyType <- oo$type[j]; base$mouseSeqSource <- b[["src"]]; base$mouseSeqUsed <- b[["seq"]]; base$nScored <- length(sc)
   base
 })
 out <- do.call(rbind, rows)
-out$m1 <- round(out$m1, 2); out$pct_diff <- round(out$pct_diff, 2)
-saveRDS(out, "web/data/m1_grantham.rds")
-cat("Targets", nrow(out), " computed", sum(!is.na(out$m1)), " no mouse counterpart (Ensembl)", sum(out$nCandidates == 0), " time taken", format(Sys.time() - t0), "\n")
+out$m0 <- round(out$m0, 2); out$pct_diff <- round(out$pct_diff, 2)
+saveRDS(out, "web/data/m0_grantham.rds")
+cat("Targets", nrow(out), " computed", sum(!is.na(out$m0)), " no mouse counterpart (Ensembl)", sum(out$nCandidates == 0), " time taken", format(Sys.time() - t0), "\n")
 print(table(counterpart = out$orthologyType, mouse_sequence = out$mouseSeqSource, useNA = "ifany"))
-x <- out[!is.na(out$m1) & out$nCandidates > 0 & out$orthologyType != "ortholog_one2one", ]; cat("Not one-to-one → lowest among the candidates:", nrow(x), "targets\n")
-print(summary(out$m1))
-cat("Targets with a counterpart that could not be computed:", paste(prot$symbol[match(out$targetId[is.na(out$m1) & out$nCandidates > 0], prot$targetId)], collapse = ", "), "\n")
+x <- out[!is.na(out$m0) & out$nCandidates > 0 & out$orthologyType != "ortholog_one2one", ]; cat("Not one-to-one → lowest among the candidates:", nrow(x), "targets\n")
+print(summary(out$m0))
+cat("Targets with a counterpart that could not be computed:", paste(prot$symbol[match(out$targetId[is.na(out$m0) & out$nCandidates > 0], prot$targetId)], collapse = ", "), "\n")

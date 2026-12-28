@@ -5,9 +5,9 @@
 # Output: web/data/evidence.rds
 #
 # For every target in the ranking table (real data)
-#   - human and mouse UniProt ids and protein sequences (M1 sequence alignment, M2 3D structure = AlphaFold DB)
-#   - human and mouse gene positions (M3 genomic context: neighboring genes and ortholog links)
-#   - genes in the same Reactome pathways (candidate nodes of the M4 GRN picture)
+#   - human and mouse UniProt ids and protein sequences (M0 sequence alignment, M1 3D structure = AlphaFold DB)
+#   - human and mouse gene positions (M2 genomic context: neighboring genes and ortholog links)
+#   - genes in the same Reactome pathways (candidate nodes of the M3 GRN picture)
 # Downloaded source files are never modified.
 
 suppressMessages(library(arrow))

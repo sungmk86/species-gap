@@ -1,8 +1,8 @@
-# Step 3: M2 score = how different the binding pocket is between human and mouse.
+# Step 3: M1 score = how different the binding pocket is between human and mouse.
 #
-#   M2 = 100 x sum(Grantham distances) / (215 x usable pocket residues).
+#   M1 = 100 x sum(Grantham distances) / (215 x usable pocket residues).
 #   A gap opposite a standard residue contributes 215. A position containing a
-#   non-standard residue is excluded. m2_pct retains the original percent changed.
+#   non-standard residue is excluded. m1_pct retains the original percent changed.
 #
 # Pocket residues, in human UniProt positions:
 #   pocket_source = "PDB"        BioLiP binding residues of the best-resolution
@@ -12,7 +12,7 @@
 #   pocket_source = "predicted"  P2Rank rank-1 pocket on the AlphaFold model
 #                                (AlphaFold residue numbers are UniProt positions)
 # Mouse residues: global alignment of the human and mouse UniProt sequences
-# (align.R, the same method as M1: Needleman-Wunsch, BLOSUM62, gap 10 / 0.5).
+# (align.R, the same method as M0: Needleman-Wunsch, BLOSUM62, gap 10 / 0.5).
 #
 # Inputs
 #   data/processed/structural_gap/pockets_by_pair.tsv  (05_predicted_pockets.R)
@@ -20,9 +20,9 @@
 #   data/raw/uniprot/YYYYMMDD/{human,mouse}_reviewed.fasta.gz (newest folder,
 #     or UNIPROT_DATE)
 #
-# Output: data/processed/structural_gap/m2_scores.tsv, one row per drug x target
+# Output: data/processed/structural_gap/m1_scores.tsv, one row per drug x target
 #   n_pocket, n_same, n_similar, n_different, n_gap (legacy counts);
-#   m2, m2_pct, n_used, n_excluded, grantham_sum; changes (e.g. Y108F),
+#   m1, m1_pct, n_used, n_excluded, grantham_sum; changes (e.g. Y108F),
 #   change_distances in the same order ("excluded" if outside the alphabet).
 #   status: ok / no_pocket / low_plddt (too little of the predicted pocket left after the pLDDT filter, 05) / no_mouse / no_sequence / too_long /
 #   pdb_not_mapped / no_standard_residues.
@@ -146,7 +146,7 @@ pdb_to_uniprot <- function(receptor_seq, h, renum) {
 score_one <- function(i) {
   p <- pairs[i, ]
   out <- list(n_pocket = NA, n_same = NA, n_similar = NA, n_different = NA, n_gap = NA,
-              m2 = NA_real_, m2_pct = NA_real_, n_used = NA_integer_, n_excluded = NA_integer_,
+              m1 = NA_real_, m1_pct = NA_real_, n_used = NA_integer_, n_excluded = NA_integer_,
               grantham_sum = NA_integer_, changes = NA_character_, change_distances = NA_character_,
               status = "ok")
   h <- p$humanUniprot; m <- p$mouseUniprot
@@ -172,12 +172,12 @@ score_one <- function(i) {
   out$n_similar <- sum(x$type == "similar")
   out$n_different <- sum(x$type == "different")
   out$n_gap <- sum(x$type == "gap")
-  out$m2_pct <- round(100 * (out$n_pocket - out$n_same) / out$n_pocket, 2)
+  out$m1_pct <- round(100 * (out$n_pocket - out$n_same) / out$n_pocket, 2)
   d <- grantham_distances(x$h, x$m)
   out$n_used <- sum(!is.na(d))
   out$n_excluded <- sum(is.na(d))
   out$grantham_sum <- sum(d, na.rm = TRUE)
-  if (out$n_used > 0L) out$m2 <- 100 * out$grantham_sum / (215 * out$n_used)
+  if (out$n_used > 0L) out$m1 <- 100 * out$grantham_sum / (215 * out$n_used)
   else out$status <- "no_standard_residues"
   changed <- x$type != "same"
   ch <- x[changed, ]
@@ -191,7 +191,7 @@ message("Scoring ", nrow(pairs), " pairs")
 sc <- do.call(rbind, lapply(seq_len(nrow(pairs)), function(i) as.data.frame(score_one(i))))
 res <- cbind(pairs[, c("drugId", "drug", "targetId", "target", "humanUniprot", "mouseUniprot",
                        "pocket_source")], sc)
-write.table(res, file.path(out_dir, "m2_scores.tsv"), sep = "\t", quote = FALSE,
+write.table(res, file.path(out_dir, "m1_scores.tsv"), sep = "\t", quote = FALSE,
             row.names = FALSE, na = "")
 
 cat("Drug-target pairs:", nrow(res), "\n")
@@ -200,8 +200,8 @@ cat("Excluded non-standard pocket positions (summed across pairs):", sum(res$n_e
     "in", sum(res$n_excluded > 0L, na.rm = TRUE), "pairs\n")
 ok <- res[res$status == "ok", ]
 for (s in c("PDB", "predicted")) {
-  v <- ok$m2[ok$pocket_source == s]
-  cat(sprintf("%-9s n = %d, pocket residues median %d, M2 median %.1f, mean %.1f, M2 = 0: %.0f%%\n",
+  v <- ok$m1[ok$pocket_source == s]
+  cat(sprintf("%-9s n = %d, pocket residues median %d, M1 median %.1f, mean %.1f, M1 = 0: %.0f%%\n",
               s, length(v), as.integer(median(ok$n_pocket[ok$pocket_source == s])),
               median(v), mean(v), 100 * mean(v == 0)))
 }

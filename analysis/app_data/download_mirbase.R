@@ -6,7 +6,7 @@
 # Downloads (skipped if the file already exists; downloaded files are never modified)
 #   data/raw/mirbase/20261202/mature.fa : mature miRNA sequences of all species (miRBase, https://www.mirbase.org/download/mature.fa)
 #   Size, md5, address and download time are written to manifest.tsv.
-# Used by: prepare_mirna.R (M1 of miRNA targets = human-mouse identity of the mature miRNA, and whether the seed region matches)
+# Used by: prepare_mirna.R (M0 of miRNA targets = human-mouse identity of the mature miRNA, and whether the seed region matches)
 
 # Data folder: data/ of this repository. To use another folder, set the environment variable SPECIES_GAP_DATA (for example in ~/.Renviron)
 species_data <- Sys.getenv("SPECIES_GAP_DATA", unset = "data")

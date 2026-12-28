@@ -1,14 +1,16 @@
 # MINDGap (Model-organism INterspecies Divergence Gap) browser: drug-target-disease ranking table
 #
 # The app only reads data/rank.rds and shows it (decided 2026-12-24). Everything in that file is computed beforehand by
-#   analysis/app_data/prepare_rank_data.R: clinical outcomes, M1-M4 scores, disease groups, the cancer column, the drug-approved column and the drug-disease table.
+#   analysis/app_data/prepare_rank_data.R: clinical outcomes, M0-M3 scores, disease groups, the cancer column, the drug-approved column and the drug-disease table.
 # Run:
 #   mamba run -n species-gap Rscript analysis/app_data/prepare_rank_data.R           # in the repository root: writes web/data/rank.rds
 #   cd web && mamba run -n species-gap Rscript -e 'shiny::runApp(".", port = 3839)'  # then start the app in this folder
 #
 # One row = (drug, target, disease). Scores are 0-100; higher = human and mouse differ more (decided 2026-12-06: most different = 100).
-#   M1 sequence, M2 binding pocket, M3 context, M4 GRN. Combined score: M2-M4 are turned into percentiles per module, then averaged over the modules
-#   that have a value (decided 2026-12-10: M1 left out). A score without a value is shown as NA; the app shows whatever rank.rds holds.
+#   M0 sequence, M1 binding pocket, M2 context, M3 GRN. Combined score: M1-M3 are turned into percentiles per module, then averaged over the modules
+#   that have a value (decided 2026-12-10: M0 left out). A score without a value is shown as NA; the app shows whatever rank.rds holds.
+# Renamed 2026-12-28: the sequence score became M0 because it is not part of the combined score, and the other three moved up
+#   (old M1 -> M0, old M2 -> M1, old M3 -> M2, old M4 -> M3). Only the names changed; no score is computed differently.
 # Removed on 2026-12-24 because they computed in the app (see the git history of this file): the evidence pop-ups of the score cells
 #   (alignment, 3D structures, neighboring genes, pathways, miRNA), the "Scores by outcome" tab and the filter "Only targets with a mouse counterpart gene".
 # AlphaGenome notice (2026-12-08): sidebar and the "About the scores" tab (ag_notice_short, ag_notice_en)
@@ -22,7 +24,7 @@ app_dir <- getwd()
 if (!file.exists(file.path(app_dir, "data", "rank.rds")))
   stop("Cannot find data/rank.rds. Run the app from the app folder: ", app_dir)
 R <- readRDS(file.path(app_dir, "data", "rank.rds"))
-weighted_m2 <- "change_distances" %in% names(R$m2Evidence)   # wording of the M2 texts below
+weighted_m1 <- "change_distances" %in% names(R$m1Evidence)   # wording of the M1 texts below
 
 tri <- R$triples            # one row = drug + target + disease
 pairs_all <- R$pairs        # one row = drug + disease; rep_total = the row of tri whose details are shown
@@ -50,18 +52,18 @@ res_order <- c("Approved", "Ongoing", "Stopped for lack of efficacy", "Stopped f
 res_color <- c("Approved" = "#1f7a4d", "Ongoing" = "#2f6db5", "Stopped for lack of efficacy" = "#b23b3b",
                "Stopped for other reasons" = "#8a6d1f", "Undetermined" = "#6b6b6b")
 
-score_cols <- c("Combined score" = "total", "M1 Sequence" = "m1", "M2 Binding pocket" = "m2",
-                "M3 Context" = "m3", "M4 GRN" = "m4")
+score_cols <- c("Combined score" = "total", "M0 Sequence" = "m0", "M1 Binding pocket" = "m1",
+                "M2 Context" = "m2", "M3 GRN" = "m3")
 
-# AlphaGenome notice (requested 2026-12-08). The M3 context score is planned to come from AlphaGenome predictions, so
+# AlphaGenome notice (requested 2026-12-08). The M2 context score is planned to come from AlphaGenome predictions, so
 #   the app carries the notices required by the terms (AlphaGenome Output Terms of Use, Additional Terms of Service):
 #   the Output Terms sentence, how the output was modified, non-commercial research use, not for clinical use.
-#   M3, and every combined score, rank and plot that includes M3, are AlphaGenome Derivatives and need the same notice.
+#   M2, and every combined score, rank and plot that includes M2, are AlphaGenome Derivatives and need the same notice.
 #   Shown in: the left sidebar (all tabs) and the "About the scores" tab (full notice)
 ag_terms_url <- "https://deepmind.google.com/science/alphagenome/output-terms"
 ag_notice_en <- "By using this information, you agree to AlphaGenome Output Terms of Use found at"
 ag_notice_short <- function() div(style = "font-size:12px; color:#555; margin-top:6px;",
-  "The M3 context score, and any combined score, rank or plot that includes M3, are derived from AlphaGenome predictions. For non-commercial research use only; not for clinical use. ",
+  "The M2 context score, and any combined score, rank or plot that includes M2, are derived from AlphaGenome predictions. For non-commercial research use only; not for clinical use. ",
   tags$a(href = ag_terms_url, target = "_blank", "AlphaGenome Output Terms of Use"))
 
 # List of approval sources (choices of the column filter)
@@ -149,9 +151,9 @@ ui <- page_sidebar(
     checkboxInput("f_broad", "Also show pairs with a broad disease term", FALSE),
     actionButton("reset", "Clear filters", class = "btn-sm")),
     hr(),
-    div(class = "real", if (weighted_m2) "M1 uses the whole protein and M2 the residues of the compound binding site; both are Grantham distances (chemical difference)."
-        else "M1 is the difference over the whole sequence, M2 the difference at the compound binding site."),
-    div(style = "color:#777; font-size:12px;", "NA (no value) = pairs for which M2 cannot be computed, and M3 and M4, which are not analyzed yet."),
+    div(class = "real", if (weighted_m1) "M0 uses the whole protein and M1 the residues of the compound binding site; both are Grantham distances (chemical difference)."
+        else "M0 is the difference over the whole sequence, M1 the difference at the compound binding site."),
+    div(style = "color:#777; font-size:12px;", "NA (no value) = pairs for which M1 cannot be computed, and M2 and M3, which are not analyzed yet."),
     ag_notice_short()
   ),
   navset_underline(
@@ -179,7 +181,7 @@ ui <- page_sidebar(
       tags$ul(
         tags$li("Report quality (same rules as the ct-validation paper): only interventional studies (INTERVENTIONAL) and records that are not clinical trials (approval agencies, DailyMed, etc.). Trials with the OT quality flags INDIRECT_PRIMARY_PURPOSE or PHASE_IV_NOT_APPROVED, and WITHDRAWN trials (cancelled before enrolling patients), are removed."),
         tags$li("Drug-disease: Open Targets 26.12 clinical_report, reports with exactly one drug name (placebo not counted, combination product names removed) and a disease id. Trials to which OT assigned no disease id are filled in from the MeSH disease terms of ClinicalTrials.gov. Drug ids of salt forms are merged into the parent drug id."),
-        tags$li("Drug-target: Open Targets clinical_target. Every target with an Ensembl gene id is used, whatever its type (protein-coding genes, but also antibody gene segments and miRNAs; M1 and M2 can be NA for miRNA targets)."),
+        tags$li("Drug-target: Open Targets clinical_target. Every target with an Ensembl gene id is used, whatever its type (protein-coding genes, but also antibody gene segments and miRNAs; M0 and M1 can be NA for miRNA targets)."),
         tags$li(sprintf("Reports %s → after quality filter %s → exactly one drug name %s → drug-disease pairs %s → drug-target-disease rows %s.",
                         format(R$funnel[["reports"]], big.mark = ","), format(R$funnel[["quality"]], big.mark = ","),
                         format(R$funnel[["one_drug"]], big.mark = ","),
@@ -188,21 +190,21 @@ ui <- page_sidebar(
       tags$h5("Scores (0-100, higher = human and mouse differ more)"),
       tags$table(class = "table table-sm",
         tags$tr(tags$th("Module"), tags$th("What is compared"), tags$th("Unit"), tags$th("Score")),
-        tags$tr(tags$td("M1 Sequence"), tags$td("Sum of Grantham distances (chemical difference) over the whole protein ÷ (215 × number of human positions) × 100. Same rules as M2 (position missing in mouse = 215, non-standard residues excluded). If the mouse counterpart is not one-to-one, the lowest value among the candidates. For miRNA, % of differing bases in the mature miRNA"), tags$td("Target"),
+        tags$tr(tags$td("M0 Sequence"), tags$td("Sum of Grantham distances (chemical difference) over the whole protein ÷ (215 × number of human positions) × 100. Same rules as M1 (position missing in mouse = 215, non-standard residues excluded). If the mouse counterpart is not one-to-one, the lowest value among the candidates. For miRNA, % of differing bases in the mature miRNA"), tags$td("Target"),
                 tags$td(span(class = "real", "Real data"))),
-        tags$tr(tags$td("M2 Binding pocket"), tags$td(if (weighted_m2) "Mean Grantham distance (chemical difference) of the residues ÷ 215 × 100. Gap = 215, non-standard residues excluded." else "% of human pocket residues that differ in mouse (gaps included)"), tags$td("Compound x target"),
+        tags$tr(tags$td("M1 Binding pocket"), tags$td(if (weighted_m1) "Mean Grantham distance (chemical difference) of the residues ÷ 215 × 100. Gap = 215, non-standard residues excluded." else "% of human pocket residues that differ in mouse (gaps included)"), tags$td("Compound x target"),
                 tags$td("Only pairs that can be compared")),
-        tags$tr(tags$td("M3 Context"), tags$td("Promoters, enhancers, ncRNAs, overlapping genes"), tags$td("Target"),
+        tags$tr(tags$td("M2 Context"), tags$td("Promoters, enhancers, ncRNAs, overlapping genes"), tags$td("Target"),
                 tags$td("Not analyzed yet (NA)")),
-        tags$tr(tags$td("M4 GRN"), tags$td("Pathways downstream of inhibiting the target (in the disease tissue)"), tags$td("Target x disease"),
+        tags$tr(tags$td("M3 GRN"), tags$td("Pathways downstream of inhibiting the target (in the disease tissue)"), tags$td("Target x disease"),
                 tags$td("Not analyzed yet (NA)")),
-        tags$tr(tags$td(strong("Combined score")), tags$td("M2-M4 are turned into 0-1 percentiles per module, then averaged over the modules that have a value, x 100 (M1 sequence is not included)"),
-                tags$td("Drug x target x disease"), tags$td("Only modules with a value (currently M2)"))
+        tags$tr(tags$td(strong("Combined score")), tags$td("M1-M3 are turned into 0-1 percentiles per module, then averaged over the modules that have a value, x 100 (M0 sequence is not included)"),
+                tags$td("Drug x target x disease"), tags$td("Only modules with a value (currently M1)"))
       ),
-      tags$h5("AlphaGenome notice (M3 context)"),
+      tags$h5("AlphaGenome notice (M2 context)"),
       tags$ul(
         tags$li(strong(ag_notice_en, tags$a(href = ag_terms_url, target = "_blank", ag_terms_url))),
-        tags$li("Applies to: the M3 context score, and any combined score, rank or plot that includes M3 (currently NA because M3 is not analyzed yet)."),
+        tags$li("Applies to: the M2 context score, and any combined score, rank or plot that includes M2 (currently NA because M2 is not analyzed yet)."),
         tags$li("Modification: computed from the difference between the AlphaGenome predictions for the human and the mouse sequence (the exact calculation will be described here once it is fixed)."),
         tags$li("For non-commercial research use only (not for commercial organizations or commercial activities). AlphaGenome output is a theoretical prediction and is not for clinical use.")
       ),
@@ -296,7 +298,7 @@ server <- function(input, output, session) {
   show_df <- function(x) data.frame(
     Rank = x$rank,
     Drug = x$drug, Target = x$target, Disease = x$disease,
-    `Combined` = x$total, `M1 Sequence` = x$m1, `M2 Binding pocket` = x$m2, `M3 Context` = x$m3, `M4 GRN` = x$m4,
+    `Combined` = x$total, `M0 Sequence` = x$m0, `M1 Binding pocket` = x$m1, `M2 Context` = x$m2, `M3 GRN` = x$m3,
     `Clinical outcome` = factor(x$result, res_order),
     # most recent date among the reports that decided the outcome (requested 2026-12-11). Stopped / Ongoing = end date ("(planned)" if in the future), Approved = year (EMA and PMDA only)
     `Outcome date` = x$resultDate,
@@ -338,7 +340,7 @@ server <- function(input, output, session) {
       formatStyle("Combined", background = styleColorBar(c(0, 100), "#cdbaf0"),
                   backgroundSize = "95% 70%", backgroundRepeat = "no-repeat", backgroundPosition = "center",
                   fontWeight = "bold") |>
-      formatStyle("M1 Sequence", background = styleColorBar(c(0, 100), "#b9d3f2"),
+      formatStyle("M0 Sequence", background = styleColorBar(c(0, 100), "#b9d3f2"),
                   backgroundSize = "95% 70%", backgroundRepeat = "no-repeat", backgroundPosition = "center") |>
       formatStyle("Clinical outcome", color = "white", fontSize = "12px",
                   backgroundColor = styleEqual(res_order, unname(res_color[res_order])))
@@ -374,11 +376,11 @@ server <- function(input, output, session) {
       tags$tr(tags$td(name), tags$td(style = "width:55%;", bar(v, col, na_text)), tags$td(note))
     tags$table(class = "table table-sm",
       fmm_row(strong("Combined score"), r$total, "#5b2bb5", "", "???"),
-      fmm_row("M1 Sequence", r$m1, "#1f6fd1",
-              if (is.na(r$m1)) "" else span(class = "real", sprintf("Real data: mouse %s, %s", r$mouseGene, r$m1Basis))),
-      fmm_row("M2 Binding pocket", r$m2, "#e0a030", "", "Not computed"),
-      fmm_row("M3 Genomic context", r$m3, "#e0a030", "", "???"),
-      fmm_row("M4 GRN", r$m4, "#e0a030", "", "???")
+      fmm_row("M0 Sequence", r$m0, "#1f6fd1",
+              if (is.na(r$m0)) "" else span(class = "real", sprintf("Real data: mouse %s, %s", r$mouseGene, r$m0Basis))),
+      fmm_row("M1 Binding pocket", r$m1, "#e0a030", "", "Not computed"),
+      fmm_row("M2 Genomic context", r$m2, "#e0a030", "", "???"),
+      fmm_row("M3 GRN", r$m3, "#e0a030", "", "???")
     )
   }
 

@@ -48,7 +48,7 @@ Atlas) ask explicitly to be cited.
 
 | Source | Version used | Licence / terms as stated by the provider |
 | --- | --- | --- |
-| [BioLiP](https://zhanggroup.org/BioLiP/) | Downloaded 2026-12-08 | No licence identifier is published for the data; the curation code is BSD. Used for binding-pocket residues (M2). |
+| [BioLiP](https://zhanggroup.org/BioLiP/) | Downloaded 2026-12-08 | No licence identifier is published for the data; the curation code is BSD. Used for binding-pocket residues (M1). |
 | [RCSB Protein Data Bank](https://www.rcsb.org/) | Via BioLiP structure identifiers | PDB data are released into the public domain under CC0 1.0 ([PDB policies](https://www.rcsb.org/pages/policies)). |
 | [AlphaFold Protein Structure Database](https://alphafold.ebi.ac.uk/) | Human proteome v6 (downloaded 2026-12-08) | CC BY 4.0 ([AlphaFold DB](https://alphafold.ebi.ac.uk/)). |
 | Grantham amino-acid distance matrix | Grantham R. (1974) *Science* 185:862-864 | A published matrix, reproduced from the paper. |

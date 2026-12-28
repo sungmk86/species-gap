@@ -92,6 +92,11 @@ ui <- page_sidebar(
       .bar-bg { background:#eee; border-radius:4px; height:12px; width:100%; }
       .bar { height:12px; border-radius:4px; }
       #rank_table, #detail_reports { height: auto !important; }
+      /* The Drugs box opens the list of its drugs when clicked (requested 2026-12-24) */
+      .mg-drug-box { cursor: pointer; }
+      /* In that list, long drug names wrap; the id and the number of rows stay on one line */
+      .mg-drug-list td:first-child { overflow-wrap: anywhere; }
+      .mg-drug-list td:not(:first-child), .mg-drug-list th { white-space: nowrap; }
       /* Phone (narrower than 768px): lower and smaller number boxes (2x2) */
       @media (max-width: 767.98px) {
         .mg-counts.bslib-grid { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
@@ -156,7 +161,10 @@ ui <- page_sidebar(
       layout_columns(
         col_widths = breakpoints(xs = c(6, 6, 6, 6), md = c(3, 3, 3, 3)), fill = FALSE, class = "mg-counts",
         value_box(textOutput("n_rows_label"), textOutput("n_rows"), theme = "primary", height = "110px"),
-        value_box("Drugs", textOutput("n_drug"), theme = "secondary", height = "110px"),
+        # Click = window with the list of these drugs (requested 2026-12-24)
+        tagAppendAttributes(value_box("Drugs", textOutput("n_drug"), theme = "secondary", height = "110px", class = "mg-drug-box",
+                                      onclick = "Shiny.setInputValue('drug_box_click', Date.now(), {priority: 'event'})"),
+                            title = "Click for the list of these drugs"),
         value_box("Targets", textOutput("n_target"), theme = "secondary", height = "110px"),
         value_box("Diseases", textOutput("n_disease"), theme = "secondary", height = "110px")
       ),
@@ -251,14 +259,37 @@ server <- function(input, output, session) {
   output$n_rows_label <- renderText(if (identical(input$unit, "pair")) "Drug-disease" else "Drug-target-disease")
   # The number boxes at the top also reflect the filters above the table columns (Clinical outcome, Drug type, ...) (requested 2026-12-11).
   #   rows_all = row numbers left after the column filters and the search (reported by DT)
+  #   DT gives no rows_all (NULL) both before the table is drawn and when no row is left. So with a search or a column filter set,
+  #   NULL means 0 rows (fixed 2026-12-24: the boxes showed all rows when the filters left none)
   shown_rows <- reactive({
     x <- table_rows(); i <- input$rank_table_rows_all
-    if (is.null(i)) x else x[i[i <= nrow(x)], ]
+    searching <- any(nzchar(c(input$rank_table_search, input$rank_table_search_columns)))
+    if (is.null(i)) { if (searching) x[0, ] else x } else x[i[i <= nrow(x)], ]
   })
   output$n_rows <- renderText(fmt(nrow(shown_rows())))
   output$n_drug <- renderText(fmt(length(unique(shown_rows()$drugId))))
   output$n_target <- renderText(fmt(length(unique(unlist(strsplit(shown_rows()$targetId, ", ", fixed = TRUE))))))
   output$n_disease <- renderText(fmt(length(unique(shown_rows()$diseaseId))))
+  # Click on the Drugs box: window with the drugs counted in that box (requested 2026-12-24), i.e. of the rows left after the filters
+  #   on the left, the filters above the columns and the search. One line per drug id (two ids can share a name), most rows first
+  observeEvent(input$drug_box_click, {
+    x <- shown_rows()
+    ids <- unique(x$drugId)
+    d <- data.frame(id = ids, drug = x$drug[match(ids, x$drugId)], rows = tabulate(match(x$drugId, ids), length(ids)))
+    d <- d[order(-d$rows, d$drug, d$id), ]
+    lines <- if (nrow(d) == 0) "" else
+      paste0("<tr><td>", htmltools::htmlEscape(d$drug), "</td><td>", htmltools::htmlEscape(d$id), "</td><td class=\"text-end\">",
+             formatC(d$rows, format = "d", big.mark = ","), "</td></tr>", collapse = "")
+    unit <- if (identical(input$unit, "pair")) "Drug-disease" else "Drug-target-disease"
+    showModal(modalDialog(
+      title = paste0("Drugs in the current table (", fmt(nrow(d)), ")"),
+      div(style = "color:#777; font-size:12px; margin-bottom:6px;", paste0("Rows = number of ", tolower(unit), " rows of each drug in the table.")),
+      div(style = "max-height: 60vh; overflow-y: auto;",
+          tags$table(class = "table table-sm table-striped mg-drug-list",
+                     tags$thead(tags$tr(tags$th("Drug"), tags$th("ChEMBL ID"), tags$th(class = "text-end", "Rows"))),
+                     tags$tbody(HTML(lines)))),
+      footer = modalButton("Close"), easyClose = TRUE))
+  })
 
   # Columns shown in the table. Columns with a fixed list of values (Clinical outcome, Approval source, Cancer) are factors, so they are filtered from a list.
   # The factor levels are fixed from the whole data set (the choices stay the same when the left filters remove rows)

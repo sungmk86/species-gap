@@ -1,0 +1,27 @@
+# Diseases added to cancer (decided 2026-12-11).
+# Rule: is the thing the drug aims at a tumor (cells that have accumulated somatic mutations)? Tumors carry different mutations in each person, which mixes with the mouse-human difference, so they are kept apart.
+# Basic cancer = MONDO neoplasm (MONDO_0005070) or below it. The diseases listed here are added to it. Used for both the 'Cancer' column of the ranking table and the disease group '01 Cancer'.
+diseaseId	disease	reason	decided
+MONDO_0024883	metastatic neoplasm	actual cancer (not found under MONDO neoplasm)	2026-12-11
+HP_0002896	Neoplasm of the liver	actual cancer (not found under MONDO neoplasm)	2026-12-11
+MONDO_0002083	Richter transformation	actual cancer (not found under MONDO neoplasm)	2026-12-11
+EFO_0010819	clonal hematopoiesis	clonal or precancerous lesion	2026-12-11
+MONDO_0004844	oral mucosa leukoplakia	clonal or precancerous lesion	2026-12-11
+MONDO_0043243	leukoplakia	clonal or precancerous lesion	2026-12-11
+MONDO_0006096	atypical endometrial hyperplasia	clonal or precancerous lesion	2026-12-11
+MONDO_0005079	polyp	clonal or precancerous lesion	2026-12-11
+MONDO_0005288	intestinal polyp	clonal or precancerous lesion	2026-12-11
+MONDO_0018975	neurofibromatosis type 1	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0021061	neurofibromatosis	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0007039	NF2-related schwannomatosis	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0001734	tuberous sclerosis	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0017623	PTEN hamartoma tumor syndrome	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0008280	Peutz-Jeghers syndrome	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0007187	nevoid basal cell carcinoma syndrome	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0008318	Proteus syndrome	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0007203	blue rubber bleb nevus	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0024462	susceptibility to familial cutaneous melanoma	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0011071	hereditary thrombocytopenia and hematologic cancer predisposition syndrome	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0100083	hereditary thrombocytopenia and hematological cancer predisposition syndrome associated with RUNX1	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0010211	xeroderma pigmentosum group C	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11
+MONDO_0010214	xeroderma pigmentosum variant type	genetic syndrome that causes tumors (drugs mainly treat those tumors)	2026-12-11

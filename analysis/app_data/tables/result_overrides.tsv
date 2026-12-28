@@ -1,0 +1,7 @@
+# Manual corrections of the clinical outcome (decided 2026-12-10)
+# Drug-disease pairs that the OT data alone would classify wrongly. One line each, added after checking public evidence.
+# prepare_rank_data.R decides the clinical outcome and then replaces it with the result in this table. Other fields, such as the approval sources, keep the OT values.
+# Columns: drugId, diseaseId, drug, disease, result (new outcome), reason, source_url (evidence), decided (date of the decision)
+drugId	diseaseId	drug	disease	result	reason	source_url	decided
+CHEMBL2109065	HP_0100806	DROTRECOGIN ALFA (ACTIVATED)	Sepsis	Stopped for lack of efficacy	EU approval withdrawn in 2011: the PROWESS-SHOCK trial did not reduce 28-day mortality (OT has only a TTD approval record, so the pair was classed as approved)	https://www.ema.europa.eu/en/news/xigris-drotrecogin-alfa-activated-be-withdrawn-due-lack-efficacy	2026-12-10
+CHEMBL1908391	MONDO_0005070	MASITINIB	neoplasm	Undetermined	Never approved as a human medicine. Approved only as a veterinary medicine for canine mast cell tumors (Masivet/Kinavet); EMA refused the pancreatic cancer application (Masiviera) in 2014 (efficacy not demonstrated, toxicity). The only approval evidence is one ATC record, so it stayed approved in OT 26.12 as well. The other 20 diseases are all at phase 3 or below	https://www.ema.europa.eu/en/medicines/human/EPAR/masiviera	2026-12-18

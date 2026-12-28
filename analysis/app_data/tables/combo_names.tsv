@@ -1,0 +1,90 @@
+# Names of combination products (requested 2026-12-17). Supports the rule "exclude two or more drugs" in prepare_rank_data.R.
+#
+# Why this is needed: Open Targets 26.12 sometimes joins the drug names of a report into one entry and keeps the ChEMBL id of only one ingredient.
+#   Example: NCT00604188 (Suboxone) had two ids in 26.09, BUPRENORPHINE + NALOXONE (-> excluded as two drugs);
+#   in 26.12 the name "buprenorphine and naloxone" has only the id of BUPRENORPHINE, so it passes as a single drug.
+#   Counting names and ids cannot catch this, so the names were judged by hand and the combinations are listed here.
+#
+# The name is drugFromSource of OT clinical_report in lower case. If a name listed here is the only drug name of a report, the report is removed.
+# Names with ' + ' (blanks on both sides) are treated as combinations by the code, so they are not listed here (all 26 were checked).
+#
+# Not included (looks like a combination but is one drug):
+#   - commas in chemical names: 1,2,4-triazole derivative 1 / n,n-dimethyltryptamine / (2r,6r)-hydroxynorketamine
+#   - commas in development codes: cp-751,871 / l-743,872 / ce-224,535 / dov 21,947
+#   - "drug, qualifier" form: estrogens, conjugated / antihemophilic factor, recombinant / hepatitis b vaccine, recombinant /
+#     human rotavirus vaccine, live attenuated / botulinum toxin, type a / paclitaxel, albumin-bound
+#   - serotypes and strains of vaccines: hpv-16/18 vaccine / meningococcal group a, c, w-135 and y conjugate vaccine /
+#     influenza virus vaccine, monovalent a/h5n1 a/indonesia/05/2005
+#   - only an adjuvant is named with it: r21/matrix-m / rh5.1/matrix-m / hpv-16/18 l1 vlp as04 vaccine /
+#     hepatitis b surface antigen with cpg 1018 adjuvant / recombinant human egf-rp64k/montanide isa 51 vaccine
+#   - other names or brand names of the same drug: feraheme/rienso / gdc-0980/rg7422 / iron isomaltoside/ferric derisomaltose
+#   - one molecule or one cell product with a symbol in its name: pd-l1/ctla4 bsab (bispecific antibody) / hum-195/rgel /
+#     human serum albumin/interferon alpha2a (fusion protein) / ny-eso-1 tcr/il-15 nk / dcvac/pca / hz/su /
+#     ar/101 / cd07805/47 / ns-065/ncnp-01 / [l/d]-aminopterin / (+-)-tetrahydropalmatine / s (+) - ibuprofen
+#   - salts of the same molecule: diatrizoate meglumine and sodium (our rule merges salts into the parent)
+#   - used together with light or a device: pdt with photofrin
+#
+name	note	decided
+aclidinium/formoterol	2 bronchodilators	2026-12-17
+actr087 + rituximab	cell therapy + antibody	2026-12-17
+ad-oc-hsvtk/valacyclovir	gene therapy + prodrug	2026-12-17
+albuterol/budesonide	bronchodilator + inhaled steroid	2026-12-17
+aluminum potassium sulfate, tannic acid	2 drugs	2026-12-17
+amine fluoride/stannous fluoride	2 fluorides	2026-12-17
+amoxicillin/clavulanic acid	antibiotic + beta-lactamase inhibitor	2026-12-17
+amphetamine/dextroamphetamine	2 drugs	2026-12-17
+ampicillin/sulbactam	Unasyn, antibiotic + beta-lactamase inhibitor	2026-12-17
+artemisinin combination therapy	antimalarial combination therapy	2026-12-17
+articaine hydrochloride/ adrenaline bitartrate	local anesthetic + vasoconstrictor	2026-12-17
+atovaquone/proguanil	2 antimalarials	2026-12-17
+avastin+/-tarceva	bevacizumab ± erlotinib	2026-12-17
+bazedoxifene/ conjugated estrogens	SERM + estrogens	2026-12-17
+brinzolamide/timolol	2 glaucoma eye drops	2026-12-17
+budesonide and formoterol	inhaled steroid + bronchodilator	2026-12-17
+budesonide/albuterol sulfate	inhaled steroid + bronchodilator	2026-12-17
+buprenorphine and naloxone	Suboxone	2026-12-17
+calcipotriene and betamethasone dipropionate	vitamin D analog + steroid	2026-12-17
+calcipotriol and betamethasone dipropionate	vitamin D analog + steroid	2026-12-17
+calcipotriol hydrate/ (2) betamethasone dipropionate	vitamin D analog + steroid	2026-12-17
+claritin/singulair	loratadine + montelukast	2026-12-17
+darunavir ethanolate/ cobicistat	HIV antiviral + booster	2026-12-17
+diphtheria, tetanus, acellular pertussis vaccine	DTaP combined vaccine	2026-12-17
+drospirenone /ethinylestradiol betadex	2 oral contraceptives	2026-12-17
+drospirenone/ethinylestra diol betadex	2 oral contraceptives	2026-12-17
+echinacea/sage	2 herbal products	2026-12-17
+efgartigimod alfa and vorhyaluronidase alfa	antibody + spreading enzyme (hyaluronidase)	2026-12-17
+eicosapentaenoic acid/docosa-hexaenoic acid	2 omega-3 fatty acids	2026-12-17
+esflurbiprofen/mentha oil	anti-inflammatory painkiller + essential oil	2026-12-17
+estetrol hydrate/drospirenone	2 oral contraceptives	2026-12-17
+formoterol/budesonide	bronchodilator + inhaled steroid	2026-12-17
+foslevodopa, foscarbidopa hydrate	2 Parkinson's disease drugs	2026-12-17
+gfp-bacterial methioninase/selenomethionine gdept	enzyme + prodrug (GDEPT)	2026-12-17
+glecaprevir hydrate/ pibrentasvir	2 hepatitis C antivirals	2026-12-17
+glecaprevir hydrate/pibrentasvir	2 hepatitis C antivirals	2026-12-17
+glycerol, paraffin	2 drugs	2026-12-17
+hepatitis a and b combined vaccine	combined A+B vaccine	2026-12-17
+human normal immunoglobulin g (ph4-treated acidic normal human immunoglobulin [subcutaneous injection]) and vorhyaluronidase alfa	immunoglobulin + spreading enzyme (hyaluronidase)	2026-12-17
+hyaluronic acid, arginine and liposome	3 drugs	2026-12-17
+hyaluronic acid, chondroitin sulphate and aluminium hydroxide	3 drugs	2026-12-17
+hydrogen peroxide and hyaluronic acid	2 drugs	2026-12-17
+kaolin/pectin	2 antidiarrheals	2026-12-17
+levodopa phosphate/carbidopa phosphate	2 Parkinson's disease drugs	2026-12-17
+mcd-386/glycopyrrolate	2 drugs	2026-12-17
+monobasic sodium phosphate monohydrate/dibasic sodium phosphate anhydrous	2 phosphates	2026-12-17
+netupitant/palonosetron	2 antiemetics	2026-12-17
+ombitasvir hydrate/paritaprevir hydrate/ritonavir	3 hepatitis C antivirals	2026-12-17
+opt-822/opt-821	vaccine + adjuvant, 2 components	2026-12-17
+premarin/pravachol	estrogens + pravastatin	2026-12-17
+quinupristin/dalfopristin	Synercid, 2 streptogramins	2026-12-17
+rhigf-i/rhigfbp-3	mecasermin rinfabate, complex of 2 proteins	2026-12-17
+self-assembling peptide p11-4 with fluoride	peptide + fluoride	2026-12-17
+tegafur gimeracil oteracil potassium	S-1 (TS-1), 3 drugs	2026-12-17
+tegafur, gimeracil, oteracil potassium	S-1 (TS-1), 3 drugs	2026-12-17
+tegafur-gimeracil-oteracil	S-1 (TS-1), 3 drugs	2026-12-17
+tegafur-uracil	UFT, 2 drugs	2026-12-17
+tegafur/uracil	UFT, 2 drugs	2026-12-17
+teneligliptin hydrobromide hydrate/canagliflozin hydrate	2 diabetes drugs	2026-12-17
+tetrahydrocannabinol and cannabidiol	nabiximols, 2 drugs	2026-12-17
+tpm-1/morphine	2 drugs	2026-12-17
+trimethoprim/sulfamethoxazole	co-trimoxazole, 2 drugs	2026-12-17
+vinanterol/fluticasone furoate	bronchodilator + inhaled steroid	2026-12-17

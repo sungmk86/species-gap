@@ -14,3 +14,9 @@ dependencies:
   - r-ggplot2=4.0.3
   - r-arrow=25.0.1
   - r-openssl=2.6.0
+  # Shiny app in web/ (versions match web/manifest.json, the deployed app)
+  - r-shiny=1.14.0
+  - r-bslib=0.12.0
+  - r-dt=0.34.0
+  - r-rcpp=1.1.2
+  - r-jsonlite=2.0.0
